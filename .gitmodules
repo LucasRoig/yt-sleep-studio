@@ -1,0 +1,3 @@
+[submodule "ai-convention-registry"]
+	path = ai-convention-registry
+	url = https://github.com/LucasRoig/ai-convention-registry.git
