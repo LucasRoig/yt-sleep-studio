@@ -83,10 +83,10 @@ One `tsconfig.json` at the root, type-check only (the bundler and Vitest compile
 "module": "preserve",
 "moduleResolution": "bundler",
 "skipLibCheck": true,
-"types": []
+"types": ["vite/client"]
 ```
 
-The DOM libraries are added to `lib`. `"types": []` stops global types from leaking in: a global type is added to `types` only when the code needs it. No `paths`.
+The DOM libraries are added to `lib`. `types` lists the global types explicitly, so none leak in: a global type is added only when the code needs it. `vite/client` is there for `import.meta.env`, which `config.ts` reads. No `paths`.
 
 **Why:** `noUncheckedIndexedAccess` forces handling missing array and record entries, and `verbatimModuleSyntax` keeps type-only imports explicit.
 

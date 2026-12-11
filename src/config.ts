@@ -11,14 +11,7 @@ const configSchema = z
   }));
 
 /**
- * Parses the build-time configuration from `import.meta.env`. Called once, by `main.tsx`;
- * every other module receives the values from the app's root.
- * Throws when the configuration is invalid: a build that can't start must fail visibly.
+ * The build-time configuration, parsed once from `import.meta.env`. Only `main.tsx` reads it:
+ * it shows a failure on the page, and passes the values down to every other module.
  */
-export function readConfig() {
-  const parsed = configSchema.safeParse(import.meta.env);
-  if (!parsed.success) {
-    throw new Error(`Invalid build-time configuration:\n${z.prettifyError(parsed.error)}`);
-  }
-  return parsed.data;
-}
+export const configResult = configSchema.safeParse(import.meta.env);
