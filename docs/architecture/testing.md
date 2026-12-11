@@ -90,7 +90,9 @@ Code used by several callers has its own tests, in addition to its callers' test
 vi.mock("react-router", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   Link: (props: { to: string; className?: string; children: ReactNode }) => (
-    <a href={props.to} className={props.className}>{props.children}</a>
+    <a href={props.to} className={props.className}>
+      {props.children}
+    </a>
   ),
 }));
 ```
