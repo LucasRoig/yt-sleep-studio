@@ -10,7 +10,7 @@ How the app's UI is structured: routes, screens, state, the data repo cache, err
 | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | React 19                   | UI framework, without the React Compiler                                                                       |
 | Vite                       | dev server and build, also the base of Vitest's config                                                         |
-| React Router v7, data mode | hash routing ([ADR 0004](../adr/0004-react-router-in-data-mode-with-hash-history.md))                          |
+| React Router v8, data mode | hash routing ([ADR 0004](../adr/0004-react-router-in-data-mode-with-hash-history.md))                          |
 | TanStack Query             | cache of what is read from the data repo                                                                       |
 | TanStack Form              | forms, validated with Zod schemas                                                                              |
 | Tailwind CSS v4            | styling, through its Vite plugin                                                                               |
