@@ -315,7 +315,7 @@ There is no shutdown step.
 ### Version ranges by default, exact pins where stability isn't promised
 
 - Dependencies take caret ranges by default (`^major.minor`).
-- These are pinned exactly: prereleases (beta, RC) until they are stable, Biome (its updates change formatting and lint output), and pnpm in `package.json` `packageManager`.
+- These are pinned exactly: prereleases (beta, RC) until they are stable, Biome (its updates change formatting and lint output), and pnpm, in `package.json` `packageManager` and in `mise.toml`.
 - The lockfile is committed.
 - [Tooling](tooling.md#stack) lists each dependency with its pin and the decision that added it.
 
@@ -323,11 +323,11 @@ There is no shutdown step.
 
 **Enforcement:** review only. (Convention ids: universal.deps.version-policy, typescript.tooling.npm-version-pinning.)
 
-### mise pins the runtimes, at the major version
+### mise pins the runtimes and pnpm
 
-- `mise.toml` pins only the runtimes, at the major version: `node = "26"`.
+- `mise.toml` pins the runtimes at the major version, `node = "26"`, and pnpm at the exact version of `package.json` `packageManager`, `pnpm = "12.29.0"`. The two pnpm pins change together.
 - There are no mise tasks and no mise env. Scripts live in `package.json`, and configuration lives in env files.
 
-**Why:** one command installs the right runtimes, and nothing about the project's commands hides in a second tool.
+**Why:** one command installs the right runtimes and package manager, and nothing about the project's commands hides in a second tool.
 
-**Enforcement:** review only. (Convention id: universal.deps.mise-toolchain, adapted: runtimes only, at the major version.)
+**Enforcement:** review only. (Convention id: universal.deps.mise-toolchain, adapted: runtimes at the major version, plus pnpm.)
