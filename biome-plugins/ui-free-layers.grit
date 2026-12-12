@@ -1,0 +1,41 @@
+language js
+
+pattern import_source($source) {
+  or {
+    `import $_ from $source`,
+    `import $source`,
+    JsExportNamedFromClause(source=$source),
+    JsExportFromClause(source=$source)
+  }
+}
+
+pattern react_source() {
+  or {
+    r"[\"']react[\"']",
+    r"[\"']react/.*",
+    r"[\"']react-dom[\"']",
+    r"[\"']react-dom/.*"
+  }
+}
+
+or {
+  import_source($source) where {
+    $source <: react_source(),
+    $filename <: or {
+      r".*/src/edits/.*",
+      r".*/src/projects/.*",
+      r".*/src/storage/.*",
+      r".*/src/youtube/.*"
+    }
+  },
+  import_source($source) where {
+    $source <: r"[\"']@tanstack/.*",
+    $filename <: or {
+      r".*/src/edits/.*",
+      r".*/src/projects/.*",
+      r".*/src/storage/.*"
+    }
+  }
+} as $import where {
+  register_diagnostic(span=$import, message="edits/, projects/, storage/ and youtube/ know nothing of the UI: no React, and no TanStack outside youtube/. Put UI code in the mode folder that uses it (library/, studio/, player/ or shell/), and reach these folders through services.tsx and queries.ts.", severity="error")
+}

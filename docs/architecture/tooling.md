@@ -148,6 +148,7 @@ A convention Biome has no rule for, or a repo-wide ban with a path exception, is
 |---|---|---|
 | [`no-switch.grit`](../../biome-plugins/no-switch.grit) | every `switch` statement | [New variants break compilation](code-conventions.md#new-variants-break-compilation-everywhere-they-arent-handled) |
 | [`errors-via-results.grit`](../../biome-plugins/errors-via-results.grit) | importing `err` / `errAsync` from `neverthrow` outside `results/` | [Errors are built with helpers](code-conventions.md#errors-are-built-with-helpers) |
+| [`ui-free-layers.grit`](../../biome-plugins/ui-free-layers.grit) | importing or re-exporting `react`, `react-dom` or their subpaths in `src/edits/`, `src/projects/`, `src/storage/` and `src/youtube/`, and `@tanstack/**` in the first three. It would otherwise repeat in four overrides | [Module boundaries are enforced by a tool](code-conventions.md#module-boundaries-are-enforced-by-a-tool) |
 | [`effects-in-their-modules.grit`](../../biome-plugins/effects-in-their-modules.grit) | `fetch`, importing `ky`, `localStorage`, `sessionStorage` and `YT` outside `src/storage/` and `src/youtube/`, as bare globals or through `window.`, `globalThis.` or `self.`. An object key or property of the same name elsewhere is allowed | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
 | [`real-effects-at-the-root.grit`](../../biome-plugins/real-effects-at-the-root.grit) | importing or re-exporting `github-storage` or `youtube-player` outside `src/main.tsx`, `src/app-root.tsx` and the module's own folder | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
 | [`no-test-code-in-app.grit`](../../biome-plugins/no-test-code-in-app.grit) | a static import or re-export of a `.fake` or `.test-support` file outside `*.test.*`, `*.fake.*` and `*.test-support.*` files. `main.tsx`'s dynamic `import()` of the fake storage module isn't a static import, so it needs no exception | [A file's role is visible in its name](code-conventions.md#a-files-role-is-visible-in-its-name) |
@@ -181,12 +182,12 @@ The folder rules of [Dependency directions](../../ARCHITECTURE.md#dependency-dir
 | `includes` | `patterns` (in order: last match wins) | `paths` |
 |---|---|---|
 | `src/results/**` | `**`, `!:PACKAGE:`, `!./**` | |
-| `src/edits/**` | `**`, `!:PACKAGE:`, `!./**`, `!../results/**`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**`, `@tanstack/**` | |
-| `src/projects/**` | as `edits/`, plus `!../edits/**` before the bans | |
-| `src/storage/**` | `**`, `!:PACKAGE:`, `!./**`, `!../projects/**`, `!../edits/**`, `!../results/**`, `!../logger`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**`, `@tanstack/**` | |
-| `src/youtube/**` | `**`, `!:PACKAGE:`, `!./**`, `!../results/**`, `!../logger`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**` | |
+| `src/edits/**` | `**`, `!:PACKAGE:`, `!./**`, `!../results/**` | |
+| `src/projects/**` | as `edits/`, plus `!../edits/**` | |
+| `src/storage/**` | `**`, `!:PACKAGE:`, `!./**`, `!../projects/**`, `!../edits/**`, `!../results/**`, `!../logger` | |
+| `src/youtube/**` | `**`, `!:PACKAGE:`, `!./**`, `!../results/**`, `!../logger` | |
 | `src/ui-kit/**` | `**`, `!:PACKAGE:`, `!./**`, then banned again: `@tanstack/react-query` | |
-| `src/library/**`, `src/studio/**`, `src/player/**`, `src/shell/**` | `**/*.page`, `**/routes/**`, `../router`, `../app-root`, `../main` | `react-router`: `allowImportNames` `Link`, `NavLink`, `useNavigate` |
+| `src/library/**`, `src/studio/**`, `src/player/**`, `src/shell/**` | `**/*.page`, `**/routes/**`, `../router`, `../app-root`, `../main`, `react-router/**` | `react-router`: `allowImportNames` `Link`, `NavLink`, `useNavigate` |
 
 Example messages:
 
@@ -194,6 +195,6 @@ Example messages:
 - A mode importing a `.page` file: "Only route files import a page. Move the shared piece out of the page into its own file."
 - A mode importing `useParams`: "Only route files read the URL or use the router's route-level APIs. Take the value as a prop from the page; to navigate, use Link, NavLink or useNavigate."
 
-The two bans that cross folders are plugins instead (see [Biome plugins](#biome-plugins)): the real effect implementations, and test code in app code.
+The bans that cross folders, or would repeat across overrides, are plugins instead (see [Biome plugins](#biome-plugins)): the real effect implementations, test code in app code, and React and TanStack below the UI.
 
 (Convention ids: frontend.react.thin-route-modules, frontend.design-system.domain-free, adapted to this project's folders.)
