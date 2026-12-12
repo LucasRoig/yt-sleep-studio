@@ -1,0 +1,17 @@
+language js
+
+or {
+  `import $_ from $source`,
+  `import $source`
+} as $import where {
+  $source <: or {
+    r".*\.fake[\"']",
+    r".*\.test-support[\"']"
+  },
+  $filename <: not or {
+    r".*\.test\.tsx?",
+    r".*\.fake\.tsx?",
+    r".*\.test-support\.tsx?"
+  },
+  register_diagnostic(span=$import, message="App code never imports a .fake or .test-support file: only tests, fakes and test-support files do. Take the dependency through the contract instead.", severity="error")
+}

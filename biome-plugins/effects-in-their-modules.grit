@@ -1,0 +1,32 @@
+language js
+
+or {
+  JsReferenceIdentifier() as $global where {
+    $global <: or {
+      `fetch`,
+      `localStorage`,
+      `sessionStorage`,
+      `YT`
+    }
+  },
+  `$host.$global` where {
+    $host <: or {
+      `window`,
+      `globalThis`,
+      `self`
+    },
+    $global <: or {
+      `fetch`,
+      `localStorage`,
+      `sessionStorage`,
+      `YT`
+    }
+  },
+  `import $_ from "ky"`
+} as $effect where {
+  $filename <: not or {
+    r".*/src/storage/.*",
+    r".*/src/youtube/.*"
+  },
+  register_diagnostic(span=$effect, message="GitHub's API and local storage go through the storage module, the YouTube player through the YouTube module: call useStorage() or useYouTube(), or add the effect to src/storage/ or src/youtube/.", severity="error")
+}

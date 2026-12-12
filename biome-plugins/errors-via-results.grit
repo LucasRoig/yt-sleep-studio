@@ -1,0 +1,16 @@
+language js
+
+or {
+  JsShorthandNamedImportSpecifier(),
+  JsNamedImportSpecifier()
+} as $name where {
+  $name <: or {
+    r"err",
+    r"errAsync",
+    r"err as .*",
+    r"errAsync as .*"
+  },
+  $name <: within `import $_ from "neverthrow"`,
+  $filename <: not r".*/results/.*",
+  register_diagnostic(span=$name, message="Build errors with the results/ helpers (simpleError, errorWithCause and their Async forms): only results/ imports err / errAsync.", severity="error")
+}
