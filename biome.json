@@ -65,6 +65,7 @@
   "plugins": [
     "./biome-plugins/no-switch.grit",
     "./biome-plugins/errors-via-results.grit",
+    "./biome-plugins/cross-folder-imports-via-src.grit",
     "./biome-plugins/ui-free-layers.grit",
     "./biome-plugins/effects-in-their-modules.grit",
     "./biome-plugins/real-effects-at-the-root.grit",
@@ -81,7 +82,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**", "!:PACKAGE:", "!./**"],
+                    "group": ["**", "!:PACKAGE:", "!./**", "!#src/results/**"],
                     "message": "results/ is the bottom layer: it imports only npm packages and its own files. Move the helper that needs more into the folder that uses it."
                   }
                 ]
@@ -101,7 +102,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**", "!:PACKAGE:", "!./**", "!../results/**"],
+                    "group": ["**", "!:PACKAGE:", "!./**", "!#src/edits/**", "!#src/results/**"],
                     "message": "The Edit rules import only npm packages, their own files and results/. Put Project code in projects/, storage code in storage/, UI code in a mode folder."
                   }
                 ]
@@ -121,7 +122,14 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**", "!:PACKAGE:", "!./**", "!../edits/**", "!../results/**"],
+                    "group": [
+                      "**",
+                      "!:PACKAGE:",
+                      "!./**",
+                      "!#src/projects/**",
+                      "!#src/edits/**",
+                      "!#src/results/**"
+                    ],
                     "message": "The Project types and file module import only npm packages, their own files, edits/ and results/. Put storage code in storage/, UI code in a mode folder."
                   }
                 ]
@@ -145,10 +153,11 @@
                       "**",
                       "!:PACKAGE:",
                       "!./**",
-                      "!../projects/**",
-                      "!../edits/**",
-                      "!../results/**",
-                      "!../logger"
+                      "!#src/storage/**",
+                      "!#src/projects/**",
+                      "!#src/edits/**",
+                      "!#src/results/**",
+                      "!#src/logger"
                     ],
                     "message": "The storage module imports only npm packages, its own files, projects/, edits/, results/ and logger.ts: it knows nothing of the UI. Put UI code in a mode folder and reach storage through useStorage()."
                   }
@@ -169,7 +178,14 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**", "!:PACKAGE:", "!./**", "!../results/**", "!../logger"],
+                    "group": [
+                      "**",
+                      "!:PACKAGE:",
+                      "!./**",
+                      "!#src/youtube/**",
+                      "!#src/results/**",
+                      "!#src/logger"
+                    ],
                     "message": "The YouTube module imports only npm packages, its own files, results/ and logger.ts. Put UI code in a mode folder and reach the player through useYouTube()."
                   }
                 ]
@@ -189,7 +205,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**", "!:PACKAGE:", "!./**"],
+                    "group": ["**", "!:PACKAGE:", "!./**", "!#src/ui-kit/**"],
                     "message": "The UI kit imports only npm packages and its own files: pass domain data in through props."
                   },
                   {
@@ -221,7 +237,7 @@
                     "message": "Route files are imported only by router.tsx. Move the shared piece into the mode folder."
                   },
                   {
-                    "group": ["../router", "../app-root", "../main"],
+                    "group": ["#src/router", "#src/app-root", "#src/main"],
                     "message": "The router, the app root and main.tsx sit above the modes: take what you need as a prop, or from services.tsx, queries.ts or urls.ts."
                   },
                   {

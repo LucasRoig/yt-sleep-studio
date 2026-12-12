@@ -50,14 +50,17 @@ Example: the function that applies a Project's Edits at a playback time lives in
 
 **Enforcement:** review only. Biome's `noDefaultExport` is off because tool config files need default exports. (Convention ids: universal.naming.predictable-lookup, typescript.naming.named-exports.)
 
-### One way to resolve imports, with no aliases
+### One way to resolve imports: `#src/` across folders, `./` inside one
 
-- Imports are **relative paths** only: no tsconfig `paths` and no bundler aliases.
-- If `../../..` chains get long, the one allowed fallback is Node subpath imports (`#app/*` in `package.json` `imports`), which every tool understands. Adding it is the owner's call.
+- An import into another folder of `src/` uses the Node subpath import `#src/`, declared once in `package.json` `imports`: `import { simpleError } from "#src/results/simple-error"`. This includes a file of `src/`'s root importing from a folder.
+- A relative import stays in its own folder: `./` and down, never `../`. A nested file that needs a file higher in its own folder uses `#src/<folder>/...` too.
+- No tsconfig `paths` and no bundler aliases.
 
-**Why:** the compiler, the test runner, the bundler, the linter and the agent all resolve imports the same way without extra config.
+Example: `src/storage/files/read-project.ts` imports `#src/projects/project-file` and `#src/storage/storage`, and `./parse-response` next to it.
 
-**Enforcement:** aliases are absent from the config. Folder boundaries are lint import restrictions (see [Module boundaries are enforced by a tool](#module-boundaries-are-enforced-by-a-tool)). (Convention ids: universal.naming.single-import-resolution, typescript.naming.import-paths, adapted: a single package, so there are no cross-package imports.)
+**Why:** the compiler, the test runner, the bundler, the linter and the agent all resolve `#src/` the same way without extra config. An import then names its target folder whatever the importing file's depth, so a folder boundary is one lint pattern that holds in nested folders too.
+
+**Enforcement:** the `cross-folder-imports-via-src` Biome plugin bans `../` and, in `src/`'s root, `./<folder>/` (see [Tooling](tooling.md#biome-plugins)). Folder boundaries are lint import restrictions on `#src/` paths (see [Module boundaries are enforced by a tool](#module-boundaries-are-enforced-by-a-tool)). (Convention ids: universal.naming.single-import-resolution, typescript.naming.import-paths, adapted: a single package, and subpath imports from the start so boundaries hold at any depth.)
 
 ### One formatter configuration, enforced
 

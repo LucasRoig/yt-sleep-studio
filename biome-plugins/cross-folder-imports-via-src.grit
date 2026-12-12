@@ -1,0 +1,14 @@
+language js
+
+or {
+  `import $_ from $source`,
+  `import $source`,
+  JsExportNamedFromClause(source=$source),
+  JsExportFromClause(source=$source)
+} as $import where {
+  or {
+    $source <: r"[\"']\.\./.*",
+    and { $source <: r"[\"']\./[^/]+/.*", $filename <: r".*/src/[^/]+\.tsx?" }
+  },
+  register_diagnostic(span=$import, message="Import from another folder with #src/<folder>/<file>: a relative import stays in its own folder and never starts with ../.", severity="error")
+}
