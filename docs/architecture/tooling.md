@@ -11,7 +11,7 @@ The project is one package: TypeScript, managed with pnpm, with no workspaces an
 | Tool | Role | Pin | Added by |
 |---|---|---|---|
 | Node 26 | runtime for the tools | major, in `mise.toml` | Language, monorepo and toolchain |
-| pnpm | package manager | exact, in `packageManager` | Language, monorepo and toolchain |
+| pnpm | package manager | exact, in `packageManager` and `mise.toml` | Language, monorepo and toolchain |
 | TypeScript | language and type checker | caret | Language, monorepo and toolchain |
 | Biome | linter and formatter | exact | Language, monorepo and toolchain |
 | Vitest | test runner | caret | Language, monorepo and toolchain |
@@ -23,7 +23,7 @@ The project is one package: TypeScript, managed with pnpm, with no workspaces an
 | remark-cli, remark-validate-links | Markdown link check | caret | Language, monorepo and toolchain |
 | React 19, react-dom | UI framework | caret | UI stack and folder structure |
 | Vite, @vitejs/plugin-react | dev server and build | caret | UI stack and folder structure |
-| React Router v7 (`react-router`) | hash routing, data mode ([ADR 0004](../adr/0004-react-router-in-data-mode-with-hash-history.md)) | caret | UI stack and folder structure |
+| React Router v8 (`react-router`) | hash routing, data mode ([ADR 0004](../adr/0004-react-router-in-data-mode-with-hash-history.md)) | caret | UI stack and folder structure |
 | TanStack Query (`@tanstack/react-query`) | data repo cache | caret | UI stack and folder structure |
 | TanStack Form (`@tanstack/react-form`) | forms | caret | UI stack and folder structure |
 | Tailwind CSS v4, `@tailwindcss/vite` | styling | caret | UI stack and folder structure |
@@ -65,7 +65,8 @@ The app's own scripts sit beside them: `pnpm dev` (`vite`, on the fake storage m
 - `.editorconfig`: `indent_style = space`, `indent_size = 2`, `end_of_line = lf`, `charset = utf-8`, `insert_final_newline = true`, `max_line_length = 100`.
 - `biome.json` reads it (`formatter.useEditorconfig: true`) and adds what EditorConfig can't express: `lineWidth: 100`, `quoteStyle: "double"`, `semicolons: "always"`, `trailingCommas: "all"`.
 - Imports are sorted by Biome's default import organizer. Lint enforces the order, and `pnpm fix` applies it.
-- VS Code recommends the `biomejs.biome` extension and uses it as the default formatter with `editor.formatOnSave`, without `codeActionsOnSave`.
+- Markdown is written by hand: `markdown.formatter.enabled: false`. A formatter pads every table to its widest cell, so a one-cell edit rewrites the whole table and buries the real change in the diff. remark checks the links (see [Markdown link check](#markdown-link-check)).
+- VS Code recommends the `biomejs.biome` extension and uses it as the default formatter with `editor.formatOnSave`, without `codeActionsOnSave`. `js/ts.tsdk.path` points it at the project's TypeScript, so the editor reports what `pnpm typecheck` reports.
 
 (Convention id: typescript.naming.formatting.)
 
@@ -83,10 +84,10 @@ One `tsconfig.json` at the root, type-check only (the bundler and Vitest compile
 "module": "preserve",
 "moduleResolution": "bundler",
 "skipLibCheck": true,
-"types": []
+"types": ["vite/client"]
 ```
 
-The DOM libraries are added to `lib`. `"types": []` stops global types from leaking in: a global type is added to `types` only when the code needs it. No `paths`.
+The DOM libraries are added to `lib`. `types` lists the global types explicitly, so none leak in: a global type is added only when the code needs it. `vite/client` is there for `import.meta.env`, which `config.ts` reads. No `paths`.
 
 **Why:** `noUncheckedIndexedAccess` forces handling missing array and record entries, and `verbatimModuleSyntax` keeps type-only imports explicit.
 
