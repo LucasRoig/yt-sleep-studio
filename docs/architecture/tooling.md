@@ -146,37 +146,13 @@ A convention Biome has no rule for, or a repo-wide ban with a path exception, is
 
 | Plugin | Bans | Convention |
 |---|---|---|
-| `no-switch.grit` | every `switch` statement | [New variants break compilation](code-conventions.md#new-variants-break-compilation-everywhere-they-arent-handled) |
-| `errors-via-results.grit` | importing `err` / `errAsync` from `neverthrow` outside `results/` | [Errors are built with helpers](code-conventions.md#errors-are-built-with-helpers) |
-| `effects-in-their-modules.grit` | `fetch`, importing `ky`, `localStorage`, `sessionStorage` and `YT` outside `src/storage/` and `src/youtube/`, as bare globals or through `window.`, `globalThis.` or `self.`. An object key or property of the same name elsewhere is allowed | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
-| `real-effects-at-the-root.grit` | importing `github-storage` or `youtube-player` outside `src/main.tsx`, `src/app-root.tsx` and the module's own folder | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
-| `no-test-code-in-app.grit` | a static import of a `.fake` or `.test-support` file outside `*.test.*`, `*.fake.*` and `*.test-support.*` files. `main.tsx`'s dynamic `import()` of the fake storage module isn't a static import, so it needs no exception | [A file's role is visible in its name](code-conventions.md#a-files-role-is-visible-in-its-name) |
+| [`no-switch.grit`](../../biome-plugins/no-switch.grit) | every `switch` statement | [New variants break compilation](code-conventions.md#new-variants-break-compilation-everywhere-they-arent-handled) |
+| [`errors-via-results.grit`](../../biome-plugins/errors-via-results.grit) | importing `err` / `errAsync` from `neverthrow` outside `results/` | [Errors are built with helpers](code-conventions.md#errors-are-built-with-helpers) |
+| [`effects-in-their-modules.grit`](../../biome-plugins/effects-in-their-modules.grit) | `fetch`, importing `ky`, `localStorage`, `sessionStorage` and `YT` outside `src/storage/` and `src/youtube/`, as bare globals or through `window.`, `globalThis.` or `self.`. An object key or property of the same name elsewhere is allowed | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
+| [`real-effects-at-the-root.grit`](../../biome-plugins/real-effects-at-the-root.grit) | importing or re-exporting `github-storage` or `youtube-player` outside `src/main.tsx`, `src/app-root.tsx` and the module's own folder | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
+| [`no-test-code-in-app.grit`](../../biome-plugins/no-test-code-in-app.grit) | a static import or re-export of a `.fake` or `.test-support` file outside `*.test.*`, `*.fake.*` and `*.test-support.*` files. `main.tsx`'s dynamic `import()` of the fake storage module isn't a static import, so it needs no exception | [A file's role is visible in its name](code-conventions.md#a-files-role-is-visible-in-its-name) |
 
-The `no-switch` plugin, for example:
-
-```grit
-language js
-
-JsSwitchStatement() as $switch where {
-  register_diagnostic(span=$switch, message="Don't use `switch`: use ts-pattern `match().exhaustive()`.", severity="error")
-}
-```
-
-The `errors-via-results` plugin matches each import specifier on its own, so `import { err, errAsync }` reports both, and an alias such as `errAsync as later` is caught too:
-
-```grit
-language js
-
-or {
-  JsShorthandNamedImportSpecifier(),
-  JsNamedImportSpecifier()
-} as $name where {
-  $name <: or { r"err", r"errAsync", r"err as .*", r"errAsync as .*" },
-  $name <: within `import $_ from "neverthrow"`,
-  $filename <: not r".*/results/.*",
-  register_diagnostic(span=$name, message="Build errors with the results/ helpers (simpleError, errorWithCause and their Async forms): only results/ imports err / errAsync.", severity="error")
-}
-```
+`errors-via-results` matches each import specifier on its own, so `import { err, errAsync }` reports both, and an alias such as `errAsync as later` is caught too. `effects-in-their-modules` matches only references to the globals, so an object key or a property named `fetch` elsewhere is allowed.
 
 GritQL traps:
 
@@ -184,7 +160,7 @@ GritQL traps:
 - **A snippet like `` `err` `` is parsed as an expression,** so it doesn't match an import specifier. Match specifiers by node type and test their text with a regex.
 - **Biome shows 20 diagnostics by default.** When checking a plugin by hand, run `biome lint --max-diagnostics=200` so none are hidden.
 
-The five plugins are in `biome-plugins/`, each checked by hand against a deliberate violation.
+Each plugin was checked by hand against a deliberate violation.
 
 (Convention id: lint.biome.gritql-plugins.)
 
@@ -214,9 +190,9 @@ The folder rules of [Dependency directions](../../ARCHITECTURE.md#dependency-dir
 
 Example messages:
 
-- `edits/` importing React: "The Edit rules are pure: no React or TanStack. Put UI code in the mode folder that uses it."
+- `edits/` importing React: "The Edit rules are pure: no React or TanStack. Put UI code in the mode folder that uses it (library/, studio/, player/ or shell/)."
 - A mode importing a `.page` file: "Only route files import a page. Move the shared piece out of the page into its own file."
-- A mode importing `useParams`: "Only route files read the URL. Take the value as a prop from the page."
+- A mode importing `useParams`: "Only route files read the URL or use the router's route-level APIs. Take the value as a prop from the page; to navigate, use Link, NavLink or useNavigate."
 
 The two bans that cross folders are plugins instead (see [Biome plugins](#biome-plugins)): the real effect implementations, and test code in app code.
 

@@ -214,7 +214,7 @@ if (project.isErr()) {
 - Each direction is a Biome import restriction on a folder or a file role, not a review comment. How these restrictions are written is in [Tooling](tooling.md#how-import-restrictions-are-written).
 - A lint message says where the code should go instead.
 
-The rules are listed in [Tooling](tooling.md#import-restrictions). **Intent:** the scaffold writes them into `biome.json`.
+The rules are listed in [Tooling](tooling.md#import-restrictions) and live in the `overrides` of [`biome.json`](../../biome.json).
 
 **Why:** boundaries that rely on review erode, and lint messages tell an agent where code belongs.
 
@@ -239,7 +239,7 @@ The app has three external effects, and each one has exactly one module allowed 
 
 **Why:** retries, error conversion and the data repo's layout then live in one tested place, and tests swap one module.
 
-**Enforcement:** the `effects-in-their-modules` Biome plugin bans `fetch`, importing `ky`, `localStorage`, `sessionStorage` and the YouTube player API global `YT` outside `src/storage/` and `src/youtube/` (see [Tooling](tooling.md#biome-plugins)). An import restriction keeps the real implementations out of everything but `main.tsx` and `app-root.tsx`. (Convention id: universal.backend.one-module-per-effect, adapted to the browser's effects.)
+**Enforcement:** the `effects-in-their-modules` Biome plugin bans `fetch`, importing `ky`, `localStorage`, `sessionStorage` and the YouTube player API global `YT` outside `src/storage/` and `src/youtube/` (see [Tooling](tooling.md#biome-plugins)). The `real-effects-at-the-root` plugin keeps the real implementations out of everything but `main.tsx` and `app-root.tsx`. (Convention id: universal.backend.one-module-per-effect, adapted to the browser's effects.)
 
 ### Stored Project files are parsed, never trusted
 

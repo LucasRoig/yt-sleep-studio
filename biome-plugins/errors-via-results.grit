@@ -11,6 +11,6 @@ or {
     r"errAsync as .*"
   },
   $name <: within `import $_ from "neverthrow"`,
-  $filename <: not r".*/results/.*",
+  $filename <: not r".*/src/results/.*",
   register_diagnostic(span=$name, message="Build errors with the results/ helpers (simpleError, errorWithCause and their Async forms): only results/ imports err / errAsync.", severity="error")
 }

@@ -81,7 +81,7 @@
                 "patterns": [
                   {
                     "group": ["**", "!:PACKAGE:", "!./**"],
-                    "message": "results/ imports only npm packages and its own files: it is the bottom layer, everything else depends on it."
+                    "message": "results/ is the bottom layer: it imports only npm packages and its own files. Move the helper that needs more into the folder that uses it."
                   }
                 ]
               }

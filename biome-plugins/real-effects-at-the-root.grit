@@ -1,6 +1,11 @@
 language js
 
-`import $_ from $source` as $import where {
+or {
+  `import $_ from $source`,
+  `import $source`,
+  JsExportNamedFromClause(source=$source),
+  JsExportFromClause(source=$source)
+} as $import where {
   $source <: or {
     r".*/github-storage[\"']",
     r".*/youtube-player[\"']"

@@ -1,26 +1,23 @@
 language js
 
+pattern effect_global() {
+  or {
+    `fetch`,
+    `localStorage`,
+    `sessionStorage`,
+    `YT`
+  }
+}
+
 or {
-  JsReferenceIdentifier() as $global where {
-    $global <: or {
-      `fetch`,
-      `localStorage`,
-      `sessionStorage`,
-      `YT`
-    }
-  },
+  JsReferenceIdentifier() as $global where { $global <: effect_global() },
   `$host.$global` where {
     $host <: or {
       `window`,
       `globalThis`,
       `self`
     },
-    $global <: or {
-      `fetch`,
-      `localStorage`,
-      `sessionStorage`,
-      `YT`
-    }
+    $global <: effect_global()
   },
   `import $_ from "ky"`
 } as $effect where {

@@ -2,7 +2,9 @@ language js
 
 or {
   `import $_ from $source`,
-  `import $source`
+  `import $source`,
+  JsExportNamedFromClause(source=$source),
+  JsExportFromClause(source=$source)
 } as $import where {
   $source <: or {
     r".*\.fake[\"']",
