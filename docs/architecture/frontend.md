@@ -6,17 +6,17 @@ How the app's UI is structured: routes, screens, state, the data repo cache, err
 
 ## Stack
 
-| Library                    | Role                                                                                                           |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| React 19                   | UI framework, without the React Compiler                                                                       |
-| Vite                       | dev server and build, also the base of Vitest's config                                                         |
-| React Router v8, data mode | hash routing ([ADR 0004](../adr/0004-react-router-in-data-mode-with-hash-history.md))                          |
-| TanStack Query             | cache of what is read from the data repo                                                                       |
-| TanStack Form              | forms, validated with Zod schemas                                                                              |
-| Tailwind CSS v4            | styling, through its Vite plugin                                                                               |
-| shadcn (Base UI)           | source of the UI kit's components ([ADR 0005](../adr/0005-ui-kit-components-copied-from-shadcn-then-owned.md)) |
-| Sonner                     | notifications (shadcn's toast)                                                                                 |
-| lucide-react               | icons                                                                                                          |
+| Library | Role |
+|---|---|
+| React 19 | UI framework, without the React Compiler |
+| Vite | dev server and build, also the base of Vitest's config |
+| React Router v8, data mode | hash routing ([ADR 0004](../adr/0004-react-router-in-data-mode-with-hash-history.md)) |
+| TanStack Query | cache of what is read from the data repo |
+| TanStack Form | forms, validated with Zod schemas |
+| Tailwind CSS v4 | styling, through its Vite plugin |
+| shadcn (Base UI) | source of the UI kit's components ([ADR 0005](../adr/0005-ui-kit-components-copied-from-shadcn-then-owned.md)) |
+| Sonner | notifications (shadcn's toast) |
+| lucide-react | icons |
 
 No URL-state library: see [Revisit later](../../ARCHITECTURE.md#revisit-later). How each one is pinned is in [Tooling](tooling.md#stack).
 
@@ -199,11 +199,9 @@ declare module "@tanstack/react-query" {
 ```tsx
 <form.AppForm>
   <form.FormModal open={isOpen} onOpenChange={setIsOpen} title="New Project" submitLabel="Create">
-    <form.AppField name="videoUrl">
-      {(field) => <field.TextField label="YouTube URL" />}
-    </form.AppField>
+    <form.AppField name="videoUrl">{(field) => <field.TextField label="YouTube URL" />}</form.AppField>
   </form.FormModal>
-</form.AppForm>;
+</form.AppForm>
 ```
 
 **Why:** every form behaves the same way (submit, errors, focus, reset) with no code for it in each feature.

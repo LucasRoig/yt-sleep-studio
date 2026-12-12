@@ -6,15 +6,15 @@ The overview every session reads before writing or changing code. Domain terms a
 
 Read this file first. Then read the layer doc for each layer your change touches.
 
-| Doc                                                       | Read it when                                                                                                |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| [Documentation](docs/architecture/documentation.md)       | you write or change any doc: this file, a layer doc, an ADR, the glossary                                   |
+| Doc | Read it when |
+|---|---|
+| [Documentation](docs/architecture/documentation.md) | you write or change any doc: this file, a layer doc, an ADR, the glossary |
 | [Code conventions](docs/architecture/code-conventions.md) | you write any code: naming, types, sharing, external effects, configuration, logging, startup, dependencies |
-| [Frontend](docs/architecture/frontend.md)                 | you touch routes, screens, UI state, the data repo cache, error display, forms or the UI kit                |
-| [Storage](docs/architecture/storage.md)                   | you touch the storage module, the Project file format, or anything that reads or saves a Project            |
-| [Testing](docs/architecture/testing.md)                   | you write or change tests, or the Edit rules                                                                |
-| [Tooling](docs/architecture/tooling.md)                   | you add a dependency, change a command, or touch the Biome, TypeScript or formatter config                  |
-| [Reference code](docs/architecture/reference-code.md)     | you build the scaffold (temporary)                                                                          |
+| [Frontend](docs/architecture/frontend.md) | you touch routes, screens, UI state, the data repo cache, error display, forms or the UI kit |
+| [Storage](docs/architecture/storage.md) | you touch the storage module, the Project file format, or anything that reads or saves a Project |
+| [Testing](docs/architecture/testing.md) | you write or change tests, or the Edit rules |
+| [Tooling](docs/architecture/tooling.md) | you add a dependency, change a command, or touch the Biome, TypeScript or formatter config |
+| [Reference code](docs/architecture/reference-code.md) | you build the scaffold (temporary) |
 
 Each layer gets its own doc under `docs/architecture/` once its stack is decided. Add a row here when one is created.
 
@@ -88,14 +88,14 @@ storage/ → projects/ → edits/ → results/
 youtube/ → results/
 ```
 
-| Folder                                     | May import                                                                         | Must not import                                                                                                                                                                                          |
-| ------------------------------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `results/`                                 | npm packages, its own files                                                        | anything else in `src/`                                                                                                                                                                                  |
-| `edits/`                                   | npm packages, its own files, `results/`                                            | React, TanStack, anything else in `src/`                                                                                                                                                                 |
-| `projects/`                                | same as `edits/`, plus `edits/`                                                    | React, TanStack, anything else in `src/`                                                                                                                                                                 |
-| `storage/`                                 | npm packages, its own files, `projects/`, `edits/`, `results/`, `logger.ts`        | React, TanStack, the UI                                                                                                                                                                                  |
-| `youtube/`                                 | npm packages, its own files, `results/`, `logger.ts`                               | React, the UI                                                                                                                                                                                            |
-| `ui-kit/`                                  | npm packages, its own files                                                        | anything else in `src/`, TanStack Query                                                                                                                                                                  |
+| Folder | May import | Must not import |
+|---|---|---|
+| `results/` | npm packages, its own files | anything else in `src/` |
+| `edits/` | npm packages, its own files, `results/` | React, TanStack, anything else in `src/` |
+| `projects/` | same as `edits/`, plus `edits/` | React, TanStack, anything else in `src/` |
+| `storage/` | npm packages, its own files, `projects/`, `edits/`, `results/`, `logger.ts` | React, TanStack, the UI |
+| `youtube/` | npm packages, its own files, `results/`, `logger.ts` | React, the UI |
+| `ui-kit/` | npm packages, its own files | anything else in `src/`, TanStack Query |
 | `library/`, `studio/`, `player/`, `shell/` | the folders above, another mode's non-page files, root files except the ones below | route files, `.page` files of another folder, `router.tsx`, `app-root.tsx`, `main.tsx`, the real storage and YouTube implementations; from `react-router`, anything but `Link`, `NavLink`, `useNavigate` |
 
 - Only `main.tsx` and `app-root.tsx` import the real implementations of the effect modules (`storage/github-storage.ts`, `youtube/youtube-player.ts`). Everything else uses the contracts and the hooks in `services.tsx`.

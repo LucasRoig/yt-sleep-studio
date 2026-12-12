@@ -8,29 +8,29 @@ The stack, the commands, and how the tools are configured. The rules these tools
 
 The project is one package: TypeScript, managed with pnpm, with no workspaces and no task runner. The scaffold writes the versions into `package.json`. This table says how each one is pinned (see [Code conventions](code-conventions.md#version-ranges-by-default-exact-pins-where-stability-isnt-promised)) and which decision added it.
 
-| Tool                                                       | Role                                                                                                                   | Pin                                        | Added by                         |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------- |
-| Node 26                                                    | runtime for the tools                                                                                                  | major, in `mise.toml`                      | Language, monorepo and toolchain |
-| pnpm                                                       | package manager                                                                                                        | exact, in `packageManager` and `mise.toml` | Language, monorepo and toolchain |
-| TypeScript                                                 | language and type checker                                                                                              | caret                                      | Language, monorepo and toolchain |
-| Biome                                                      | linter and formatter                                                                                                   | exact                                      | Language, monorepo and toolchain |
-| Vitest                                                     | test runner                                                                                                            | caret                                      | Language, monorepo and toolchain |
-| neverthrow                                                 | errors as values ([ADR 0002](../adr/0002-foreseeable-failures-are-values-with-neverthrow.md))                          | caret                                      | Language, monorepo and toolchain |
-| ts-pattern                                                 | exhaustive matching                                                                                                    | caret                                      | Language, monorepo and toolchain |
-| LogTape                                                    | logging                                                                                                                | caret                                      | Language, monorepo and toolchain |
-| Zod                                                        | runtime schemas: Project files, configuration                                                                          | caret                                      | Projects in the data repo        |
-| ky                                                         | HTTP client of the storage module                                                                                      | caret                                      | Projects in the data repo        |
-| remark-cli, remark-validate-links                          | Markdown link check                                                                                                    | caret                                      | Language, monorepo and toolchain |
-| React 19, react-dom                                        | UI framework                                                                                                           | caret                                      | UI stack and folder structure    |
-| Vite, @vitejs/plugin-react                                 | dev server and build                                                                                                   | caret                                      | UI stack and folder structure    |
-| React Router v8 (`react-router`)                           | hash routing, data mode ([ADR 0004](../adr/0004-react-router-in-data-mode-with-hash-history.md))                       | caret                                      | UI stack and folder structure    |
-| TanStack Query (`@tanstack/react-query`)                   | data repo cache                                                                                                        | caret                                      | UI stack and folder structure    |
-| TanStack Form (`@tanstack/react-form`)                     | forms                                                                                                                  | caret                                      | UI stack and folder structure    |
-| Tailwind CSS v4, `@tailwindcss/vite`                       | styling                                                                                                                | caret                                      | UI stack and folder structure    |
-| Base UI (`@base-ui/react`), class-variance-authority, cn   | the UI kit's primitives and class helpers ([ADR 0005](../adr/0005-ui-kit-components-copied-from-shadcn-then-owned.md)) | caret                                      | UI stack and folder structure    |
-| lucide-react                                               | icons                                                                                                                  | caret                                      | UI stack and folder structure    |
-| Sonner                                                     | notifications                                                                                                          | caret                                      | UI stack and folder structure    |
-| jsdom, @testing-library/react, @testing-library/user-event | component tests                                                                                                        | caret                                      | UI stack and folder structure    |
+| Tool | Role | Pin | Added by |
+|---|---|---|---|
+| Node 26 | runtime for the tools | major, in `mise.toml` | Language, monorepo and toolchain |
+| pnpm | package manager | exact, in `packageManager` and `mise.toml` | Language, monorepo and toolchain |
+| TypeScript | language and type checker | caret | Language, monorepo and toolchain |
+| Biome | linter and formatter | exact | Language, monorepo and toolchain |
+| Vitest | test runner | caret | Language, monorepo and toolchain |
+| neverthrow | errors as values ([ADR 0002](../adr/0002-foreseeable-failures-are-values-with-neverthrow.md)) | caret | Language, monorepo and toolchain |
+| ts-pattern | exhaustive matching | caret | Language, monorepo and toolchain |
+| LogTape | logging | caret | Language, monorepo and toolchain |
+| Zod | runtime schemas: Project files, configuration | caret | Projects in the data repo |
+| ky | HTTP client of the storage module | caret | Projects in the data repo |
+| remark-cli, remark-validate-links | Markdown link check | caret | Language, monorepo and toolchain |
+| React 19, react-dom | UI framework | caret | UI stack and folder structure |
+| Vite, @vitejs/plugin-react | dev server and build | caret | UI stack and folder structure |
+| React Router v8 (`react-router`) | hash routing, data mode ([ADR 0004](../adr/0004-react-router-in-data-mode-with-hash-history.md)) | caret | UI stack and folder structure |
+| TanStack Query (`@tanstack/react-query`) | data repo cache | caret | UI stack and folder structure |
+| TanStack Form (`@tanstack/react-form`) | forms | caret | UI stack and folder structure |
+| Tailwind CSS v4, `@tailwindcss/vite` | styling | caret | UI stack and folder structure |
+| Base UI (`@base-ui/react`), class-variance-authority, cn | the UI kit's primitives and class helpers ([ADR 0005](../adr/0005-ui-kit-components-copied-from-shadcn-then-owned.md)) | caret | UI stack and folder structure |
+| lucide-react | icons | caret | UI stack and folder structure |
+| Sonner | notifications | caret | UI stack and folder structure |
+| jsdom, @testing-library/react, @testing-library/user-event | component tests | caret | UI stack and folder structure |
 
 What each UI library is for, and the rules around it, are in [Frontend](frontend.md#stack).
 
@@ -40,12 +40,12 @@ What each UI library is for, and the rules around it, are in [Frontend](frontend
 
 The four commands of [Done](../../ARCHITECTURE.md#done) are root scripts in `package.json`:
 
-| Command          | Runs                                                | What it does                                                        |
-| ---------------- | --------------------------------------------------- | ------------------------------------------------------------------- |
-| `pnpm fix`       | `biome check --write`                               | formats, sorts imports, applies safe lint fixes                     |
-| `pnpm lint`      | `biome check --error-on-warnings && pnpm lint:docs` | lint and format check (warnings fail), then the Markdown link check |
-| `pnpm typecheck` | `tsc --noEmit`                                      | type checks the whole codebase                                      |
-| `pnpm test`      | `vitest run`                                        | runs every test once, in both Vitest projects                       |
+| Command | Runs | What it does |
+|---|---|---|
+| `pnpm fix` | `biome check --write` | formats, sorts imports, applies safe lint fixes |
+| `pnpm lint` | `biome check --error-on-warnings && pnpm lint:docs` | lint and format check (warnings fail), then the Markdown link check |
+| `pnpm typecheck` | `tsc --noEmit` | type checks the whole codebase |
+| `pnpm test` | `vitest run` | runs every test once, in both Vitest projects |
 
 `pnpm lint:docs` is the Markdown link check on its own (see [Markdown link check](#markdown-link-check)).
 
@@ -65,7 +65,8 @@ The app's own scripts sit beside them: `pnpm dev` (`vite`, on the fake storage m
 - `.editorconfig`: `indent_style = space`, `indent_size = 2`, `end_of_line = lf`, `charset = utf-8`, `insert_final_newline = true`, `max_line_length = 100`.
 - `biome.json` reads it (`formatter.useEditorconfig: true`) and adds what EditorConfig can't express: `lineWidth: 100`, `quoteStyle: "double"`, `semicolons: "always"`, `trailingCommas: "all"`.
 - Imports are sorted by Biome's default import organizer. Lint enforces the order, and `pnpm fix` applies it.
-- VS Code recommends the `biomejs.biome` extension and uses it as the default formatter with `editor.formatOnSave`, without `codeActionsOnSave`.
+- Markdown is written by hand: `markdown.formatter.enabled: false`. A formatter pads every table to its widest cell, so a one-cell edit rewrites the whole table and buries the real change in the diff. remark checks the links (see [Markdown link check](#markdown-link-check)).
+- VS Code recommends the `biomejs.biome` extension and uses it as the default formatter with `editor.formatOnSave`, without `codeActionsOnSave`. `js/ts.tsdk.path` points it at the project's TypeScript, so the editor reports what `pnpm typecheck` reports.
 
 (Convention id: typescript.naming.formatting.)
 
@@ -108,12 +109,12 @@ The DOM libraries are added to `lib`. `types` lists the global types explicitly,
 
 ### Rules added beyond the preset
 
-| Rule                                                      | Convention                                                                                              |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `style.useFilenamingConvention` (kebab-case)              | [One file naming convention](code-conventions.md#one-file-naming-convention-documented-and-enforced)    |
+| Rule | Convention |
+|---|---|
+| `style.useFilenamingConvention` (kebab-case) | [One file naming convention](code-conventions.md#one-file-naming-convention-documented-and-enforced) |
 | `nursery.noFloatingPromises`, `nursery.noMisusedPromises` | [Async failures can't be dropped silently](code-conventions.md#async-failures-cant-be-dropped-silently) |
-| `suspicious.noImportCycles`                               | [Async failures can't be dropped silently](code-conventions.md#async-failures-cant-be-dropped-silently) |
-| `suspicious.noConsole`                                    | [One logger module](code-conventions.md#one-logger-module-and-no-raw-console-calls)                     |
+| `suspicious.noImportCycles` | [Async failures can't be dropped silently](code-conventions.md#async-failures-cant-be-dropped-silently) |
+| `suspicious.noConsole` | [One logger module](code-conventions.md#one-logger-module-and-no-raw-console-calls) |
 
 ### How import restrictions are written
 
@@ -128,23 +129,10 @@ Folder boundaries use `noRestrictedImports` in `overrides`. Biome has traps here
 ```json
 {
   "includes": ["src/ui-kit/**"],
-  "linter": {
-    "rules": {
-      "style": {
-        "noRestrictedImports": {
-          "level": "error",
-          "options": {
-            "patterns": [
-              {
-                "group": ["**", "!:PACKAGE:", "!./**"],
-                "message": "The UI kit imports only npm packages and its own files: pass domain data in through props."
-              }
-            ]
-          }
-        }
-      }
-    }
-  }
+  "linter": { "rules": { "style": { "noRestrictedImports": { "level": "error", "options": { "patterns": [
+    { "group": ["**", "!:PACKAGE:", "!./**"],
+      "message": "The UI kit imports only npm packages and its own files: pass domain data in through props." }
+  ] } } } } }
 }
 ```
 
@@ -156,13 +144,13 @@ Folder boundaries use `noRestrictedImports` in `overrides`. Biome has traps here
 
 A convention Biome has no rule for, or a repo-wide ban with a path exception, is a GritQL plugin in `biome-plugins/<what-it-bans>.grit`, listed in the root `plugins` array. A plugin doesn't take part in override replacement. Its path exception is a `$filename` regex inside the plugin. Each plugin reports one diagnostic with `severity="error"` and a message naming the replacement, and it is listed here.
 
-| Plugin                          | Bans                                                                                                                                                                                                                         | Convention                                                                                                                       |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `no-switch.grit`                | every `switch` statement                                                                                                                                                                                                     | [New variants break compilation](code-conventions.md#new-variants-break-compilation-everywhere-they-arent-handled)               |
-| `errors-via-results.grit`       | importing `err` / `errAsync` from `neverthrow` outside `results/`                                                                                                                                                            | [Errors are built with helpers](code-conventions.md#errors-are-built-with-helpers)                                               |
-| `effects-in-their-modules.grit` | `fetch`, importing `ky`, `localStorage`, `sessionStorage` and `YT` outside `src/storage/` and `src/youtube/` (`$filename` matches `/src/(storage\|youtube)/`)                                                                | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
-| `real-effects-at-the-root.grit` | importing `github-storage` or `youtube-player` outside `src/main.tsx`, `src/app-root.tsx` and the module's own folder                                                                                                        | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
-| `no-test-code-in-app.grit`      | a static import of a `.fake` or `.test-support` file outside `*.test.*`, `*.fake.*` and `*.test-support.*` files. `main.tsx`'s dynamic `import()` of the fake storage module isn't a static import, so it needs no exception | [A file's role is visible in its name](code-conventions.md#a-files-role-is-visible-in-its-name)                                  |
+| Plugin | Bans | Convention |
+|---|---|---|
+| `no-switch.grit` | every `switch` statement | [New variants break compilation](code-conventions.md#new-variants-break-compilation-everywhere-they-arent-handled) |
+| `errors-via-results.grit` | importing `err` / `errAsync` from `neverthrow` outside `results/` | [Errors are built with helpers](code-conventions.md#errors-are-built-with-helpers) |
+| `effects-in-their-modules.grit` | `fetch`, importing `ky`, `localStorage`, `sessionStorage` and `YT` outside `src/storage/` and `src/youtube/` (`$filename` matches `/src/(storage\|youtube)/`) | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
+| `real-effects-at-the-root.grit` | importing `github-storage` or `youtube-player` outside `src/main.tsx`, `src/app-root.tsx` and the module's own folder | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
+| `no-test-code-in-app.grit` | a static import of a `.fake` or `.test-support` file outside `*.test.*`, `*.fake.*` and `*.test-support.*` files. `main.tsx`'s dynamic `import()` of the fake storage module isn't a static import, so it needs no exception | [A file's role is visible in its name](code-conventions.md#a-files-role-is-visible-in-its-name) |
 
 The `no-switch` plugin, for example:
 
@@ -207,15 +195,15 @@ language js
 
 The folder rules of [Dependency directions](../../ARCHITECTURE.md#dependency-directions), as `noRestrictedImports` overrides written by the rules of [How import restrictions are written](#how-import-restrictions-are-written). Each override covers one file set, so none of them overlap. Each pattern's `message` says where the code should go instead.
 
-| `includes`                                                         | `patterns` (in order: last match wins)                                                                                                                                              | `paths`                                                             |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `src/results/**`                                                   | `**`, `!:PACKAGE:`, `!./**`                                                                                                                                                         |                                                                     |
-| `src/edits/**`                                                     | `**`, `!:PACKAGE:`, `!./**`, `!../results/**`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**`, `@tanstack/**`                                                  |                                                                     |
-| `src/projects/**`                                                  | as `edits/`, plus `!../edits/**` before the bans                                                                                                                                    |                                                                     |
-| `src/storage/**`                                                   | `**`, `!:PACKAGE:`, `!./**`, `!../projects/**`, `!../edits/**`, `!../results/**`, `!../logger`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**`, `@tanstack/**` |                                                                     |
-| `src/youtube/**`                                                   | `**`, `!:PACKAGE:`, `!./**`, `!../results/**`, `!../logger`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**`                                                    |                                                                     |
-| `src/ui-kit/**`                                                    | `**`, `!:PACKAGE:`, `!./**`, then banned again: `@tanstack/react-query`                                                                                                             |                                                                     |
-| `src/library/**`, `src/studio/**`, `src/player/**`, `src/shell/**` | `**/*.page`, `**/routes/**`, `../router`, `../app-root`, `../main`                                                                                                                  | `react-router`: `allowImportNames` `Link`, `NavLink`, `useNavigate` |
+| `includes` | `patterns` (in order: last match wins) | `paths` |
+|---|---|---|
+| `src/results/**` | `**`, `!:PACKAGE:`, `!./**` | |
+| `src/edits/**` | `**`, `!:PACKAGE:`, `!./**`, `!../results/**`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**`, `@tanstack/**` | |
+| `src/projects/**` | as `edits/`, plus `!../edits/**` before the bans | |
+| `src/storage/**` | `**`, `!:PACKAGE:`, `!./**`, `!../projects/**`, `!../edits/**`, `!../results/**`, `!../logger`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**`, `@tanstack/**` | |
+| `src/youtube/**` | `**`, `!:PACKAGE:`, `!./**`, `!../results/**`, `!../logger`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**` | |
+| `src/ui-kit/**` | `**`, `!:PACKAGE:`, `!./**`, then banned again: `@tanstack/react-query` | |
+| `src/library/**`, `src/studio/**`, `src/player/**`, `src/shell/**` | `**/*.page`, `**/routes/**`, `../router`, `../app-root`, `../main` | `react-router`: `allowImportNames` `Link`, `NavLink`, `useNavigate` |
 
 Example messages:
 

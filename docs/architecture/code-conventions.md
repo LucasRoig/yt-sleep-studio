@@ -22,12 +22,12 @@ Exceptions: none. React Router in data mode and Vite impose no file name that br
 
 A file's role is a dotted suffix before the extension. The list of roles is kept here, not in config, so adding one needs no config change. Lint rules and the test runner target files by role with a glob (`**/*.fake.ts`).
 
-| Suffix                                   | Meaning                                                                                                                                                                  |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `.test.ts` / `.test.tsx`                 | a test, next to the file it tests (see [Testing](testing.md#tests-sit-next-to-their-source))                                                                             |
-| `.fake.ts`                               | the fake implementation of the storage module or the YouTube module, used by tests (and by `pnpm dev`, see [Configuration](#configuration-is-parsed-once-in-one-module)) |
-| `.test-support.ts` / `.test-support.tsx` | code used only by tests that isn't a fake of a module: the helper that renders through the app root, the in-memory GitHub fake                                           |
-| `.page.tsx`                              | a page: the top component of one screen, imported only by its route file (see [Frontend](frontend.md#routes-are-thin-and-screens-dont-know-the-router))                  |
+| Suffix | Meaning |
+|---|---|
+| `.test.ts` / `.test.tsx` | a test, next to the file it tests (see [Testing](testing.md#tests-sit-next-to-their-source)) |
+| `.fake.ts` | the fake implementation of the storage module or the YouTube module, used by tests (and by `pnpm dev`, see [Configuration](#configuration-is-parsed-once-in-one-module)) |
+| `.test-support.ts` / `.test-support.tsx` | code used only by tests that isn't a fake of a module: the helper that renders through the app root, the in-memory GitHub fake |
+| `.page.tsx` | a page: the top component of one screen, imported only by its route file (see [Frontend](frontend.md#routes-are-thin-and-screens-dont-know-the-router)) |
 
 A file with no suffix is ordinary source. Adding a role is the owner's call.
 
@@ -61,7 +61,7 @@ Example: the function that applies a Project's Edits at a playback time lives in
 
 ### One formatter configuration, enforced
 
-- Biome formats everything, configured once in the root `biome.json`. An `.editorconfig` covers the basics for every editor.
+- Biome formats all the code, configured once in the root `biome.json`. Markdown is written by hand. An `.editorconfig` covers the basics for every editor.
 - The style: 2 spaces, LF line endings, UTF-8, a final newline, 100 columns, double quotes, semicolons, trailing commas everywhere. Biome sorts imports.
 - Lint fails on unformatted code, `pnpm fix` formats it, and VS Code formats on save with Biome.
 - Formatting is never discussed in review.
@@ -226,11 +226,11 @@ The rules are listed in [Tooling](tooling.md#import-restrictions). **Intent:** t
 
 The app has three external effects, and each one has exactly one module allowed to perform it:
 
-| Effect                                           | Owning module      |
-| ------------------------------------------------ | ------------------ |
-| GitHub's REST API (the data repo)                | the storage module |
+| Effect | Owning module |
+|---|---|
+| GitHub's REST API (the data repo) | the storage module |
 | Local storage (the device's token and data repo) | the storage module |
-| The YouTube embedded player                      | the YouTube module |
+| The YouTube embedded player | the YouTube module |
 
 - Everything else calls the owning module.
 - The module speaks the domain. Callers pass a Project id, never a URL, a file path or a storage key. They get back domain values, or error values as described in [Errors](#errors).
@@ -267,10 +267,10 @@ The app has three external effects, and each one has exactly one module allowed 
 
 - `src/config.ts` parses `import.meta.env` once with Zod and exports the result. Its variables:
 
-  | Variable         | Values             | Default  |
-  | ---------------- | ------------------ | -------- |
-  | `VITE_STORAGE`   | `github` or `fake` | `github` |
-  | `VITE_LOG_LEVEL` | a LogTape level    | `info`   |
+  | Variable | Values | Default |
+  |---|---|---|
+  | `VITE_STORAGE` | `github` or `fake` | `github` |
+  | `VITE_LOG_LEVEL` | a LogTape level | `info` |
 
 - Vite loads the env files itself: no dotenv. `.env.development` is committed and sets `VITE_STORAGE=fake`, so `pnpm dev` runs on the fake storage module, seeded with a few sample Projects. A fresh clone needs no token, and development never touches the real Library.
 - `.env.local` is gitignored. It is the deliberate way to point the dev server at a real data repo. `.env.example` is committed and documents every variable with its default.
