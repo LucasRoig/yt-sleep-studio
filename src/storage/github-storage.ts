@@ -97,10 +97,8 @@ export function createGitHubStorage({
           library.unreadableFiles.push({ projectId, error });
           return undefined;
         })
-        // A file the listing named, gone by the time it was read.
-        .with({ kind: "PROJECT_NOT_FOUND" }, (error) =>
-          errorWithCause("UNEXPECTED_ERROR", error.cause),
-        )
+        // Named by the listing but gone when read: deleted meanwhile, or the listing was stale.
+        .with({ kind: "PROJECT_NOT_FOUND" }, () => undefined)
         .with(
           { kind: P.union("TOKEN_REJECTED", "RATE_LIMITED", "NETWORK_ERROR", "UNEXPECTED_ERROR") },
           (error) => errorWithCause(error.kind, error.cause),

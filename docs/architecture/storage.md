@@ -38,6 +38,7 @@ The app writes only under `projects/`. The README and anything else in the repo 
 - The Project id is a random UUID made in the browser with `crypto.randomUUID()` when the Project is created. It never changes, even when the Title does. It is both the file name and the id in the Player URL (`#/play/<project-id>`).
 - The Library is read by listing `projects/` and then reading every Project file in parallel. A missing `projects/` folder (404) reads as an empty Library, and the first save creates the folder.
 - A file in the Library that doesn't parse is reported once as an error value. The other Projects still show.
+- A file the listing names but that is gone when read (deleted meanwhile, or a stale listing) is left out of the Library, with no error. Any other failure to read a file fails the whole Library.
 
 **Why:** a save rewrites one small file, so saves of different Projects on two devices never conflict, and each Project's history is its own file's history. An index file would need two writes per save that can drift apart. See [ADR 0003](../adr/0003-one-json-file-per-project-upgraded-when-read.md).
 

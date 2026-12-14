@@ -51,6 +51,19 @@ describe("loadLibrary", () => {
     );
     expect(library.unreadableFiles).toHaveLength(2);
   });
+
+  it("leaves out a file the listing names but that is gone when read", async () => {
+    const github = createGitHubFake();
+    github.seedFile(`projects/${rainId}.json`, rainFile);
+    github.seedFile(`projects/${newerId}.json`, { ...rainFile, id: newerId, title: "Ocean" });
+    github.failWith(`/repos/owner/data-repo/contents/projects/${rainId}.json`, 404);
+    const storage = createGitHubStorage({ connection: github.connection, fetch: github.fetch });
+
+    const library = (await storage.loadLibrary())._unsafeUnwrap();
+
+    expect(library.projects.map((project) => project.title)).toEqual(["Ocean"]);
+    expect(library.unreadableFiles).toEqual([]);
+  });
 });
 
 describe("loadProject", () => {
