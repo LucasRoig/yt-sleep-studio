@@ -133,7 +133,7 @@ export const projectQuery = (storage: Storage, projectId: string) =>
 - The `MutationCache` `onError` shows one notification, with the `kind` of the `ResultError`, unless the mutation's `meta.errorDisplay === "form"`.
 - `meta` is typed through TanStack Query's `Register` interface, so `errorDisplay` is a checked literal.
 - The `QueryCache` `onError` notifies only when a query that already has data fails to refresh. A failed first load throws to the error element.
-- A rejected token opens the "connect this device" prompt in `shell/` instead of notifying.
+- A rejected token opens the "connect this device" prompt in `shell/` instead of notifying. On a screen's first load, the shell's error element shows it for a `TOKEN_REJECTED` error, and so does the shell after Disconnect, which also removes every cached read so another data repo never shows them. Once connected, the route navigates to the current URL again: that reruns the loaders and, unlike a revalidation, also clears the error element.
 - Notifications use Sonner. The toast id is the `kind`, so repeats don't stack.
 
 ```ts

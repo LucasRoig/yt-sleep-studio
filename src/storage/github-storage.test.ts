@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { createGitHubFake } from "#src/storage/github-fake.test-support";
-import { createGitHubStorage } from "#src/storage/github-storage";
+import {
+  CONNECTION_KEY,
+  createGitHubStorage,
+  readDeviceConnection,
+} from "#src/storage/github-storage";
+
+/** The storage module as the app builds it: from the connection this device has stored. */
+const createStorageOn = (github: ReturnType<typeof createGitHubFake>) =>
+  createGitHubStorage({
+    connection: readDeviceConnection(github.localStorage),
+    localStorage: github.localStorage,
+    fetch: github.fetch,
+  });
 
 const rainId = "3f1c9a52-8d47-4e0b-9c1e-5b2a7d6f0e84";
 const rainFile = {
@@ -13,10 +25,67 @@ const rainFile = {
 const brokenId = "9b2d4e61-0c3a-4f7e-8a15-2d6c9e0f1b37";
 const newerId = "5a9c1e7f-2b4d-4f60-8c3a-0e1d7b9f2a46";
 
+describe("connect", () => {
+  it("checks the repo with GitHub, then keeps the token and the repo on this device", async () => {
+    const github = createGitHubFake({ token: "good-token", connected: false });
+    const storage = createStorageOn(github);
+
+    const result = await storage.connect({
+      token: "good-token",
+      owner: "owner",
+      name: "data-repo",
+    });
+
+    expect(result.isOk()).toBe(true);
+    expect(JSON.parse(github.localStorage.getItem(CONNECTION_KEY) ?? "null")).toEqual({
+      token: "good-token",
+      owner: "owner",
+      name: "data-repo",
+    });
+    expect(storage.connectedRepo()).toEqual({ owner: "owner", name: "data-repo" });
+  });
+
+  it("returns 'token rejected' when GitHub refuses the token, and keeps nothing", async () => {
+    const github = createGitHubFake({ token: "good-token", connected: false });
+    const storage = createStorageOn(github);
+
+    const result = await storage.connect({ token: "bad-token", owner: "owner", name: "data-repo" });
+
+    expect(result._unsafeUnwrapErr().kind).toBe("TOKEN_REJECTED");
+    expect(github.localStorage.getItem(CONNECTION_KEY)).toBeNull();
+    expect(storage.connectedRepo()).toBeUndefined();
+  });
+
+  it("returns 'repo not found' when GitHub answers 404 for the repo, and keeps nothing", async () => {
+    const github = createGitHubFake({ token: "good-token", connected: false });
+    const storage = createStorageOn(github);
+
+    const result = await storage.connect({ token: "good-token", owner: "owner", name: "typo" });
+
+    expect(result._unsafeUnwrapErr().kind).toBe("REPO_NOT_FOUND");
+    expect(github.localStorage.getItem(CONNECTION_KEY)).toBeNull();
+    expect(storage.connectedRepo()).toBeUndefined();
+  });
+});
+
+describe("disconnect", () => {
+  it("forgets the token and the repo on this device", async () => {
+    const github = createGitHubFake();
+    github.seedFile(`projects/${rainId}.json`, rainFile);
+    const storage = createStorageOn(github);
+
+    storage.disconnect();
+
+    expect(github.localStorage.getItem(CONNECTION_KEY)).toBeNull();
+    expect(storage.connectedRepo()).toBeUndefined();
+    expect((await storage.loadLibrary())._unsafeUnwrapErr().kind).toBe("TOKEN_REJECTED");
+  });
+});
+
 describe("loadLibrary", () => {
   it("returns an empty Library when the data repo has no projects/ folder", async () => {
     const github = createGitHubFake();
-    const storage = createGitHubStorage({ connection: github.connection, fetch: github.fetch });
+    const storage = createStorageOn(github);
 
     const library = (await storage.loadLibrary())._unsafeUnwrap();
 
@@ -28,7 +97,7 @@ describe("loadLibrary", () => {
     github.seedFile(`projects/${rainId}.json`, rainFile);
     github.seedFile(`projects/${brokenId}.json`, "{ not json");
     github.seedFile(`projects/${newerId}.json`, { ...rainFile, id: newerId, formatVersion: 1000 });
-    const storage = createGitHubStorage({ connection: github.connection, fetch: github.fetch });
+    const storage = createStorageOn(github);
 
     const library = (await storage.loadLibrary())._unsafeUnwrap();
 
@@ -57,7 +126,7 @@ describe("loadLibrary", () => {
     github.seedFile(`projects/${rainId}.json`, rainFile);
     github.seedFile(`projects/${newerId}.json`, { ...rainFile, id: newerId, title: "Ocean" });
     github.failWith(`/repos/owner/data-repo/contents/projects/${rainId}.json`, 404);
-    const storage = createGitHubStorage({ connection: github.connection, fetch: github.fetch });
+    const storage = createStorageOn(github);
 
     const library = (await storage.loadLibrary())._unsafeUnwrap();
 
@@ -70,7 +139,7 @@ describe("loadProject", () => {
   it("returns the Project with the file's sha as its version", async () => {
     const github = createGitHubFake();
     const sha = github.seedFile(`projects/${rainId}.json`, rainFile);
-    const storage = createGitHubStorage({ connection: github.connection, fetch: github.fetch });
+    const storage = createStorageOn(github);
 
     const loaded = (await storage.loadProject(rainId))._unsafeUnwrap();
 
@@ -88,7 +157,7 @@ describe("loadProject", () => {
   it("returns 'Project not found' for an unknown id", async () => {
     const github = createGitHubFake();
     github.seedFile(`projects/${rainId}.json`, rainFile);
-    const storage = createGitHubStorage({ connection: github.connection, fetch: github.fetch });
+    const storage = createStorageOn(github);
 
     const result = await storage.loadProject(brokenId);
 
@@ -108,7 +177,7 @@ describe("failures", () => {
     const github = createGitHubFake();
     github.seedFile(`projects/${rainId}.json`, rainFile);
     github.failWith(projectPath, status, headers);
-    const storage = createGitHubStorage({ connection: github.connection, fetch: github.fetch });
+    const storage = createStorageOn(github);
 
     const result = await storage.loadProject(rainId);
 
@@ -119,7 +188,7 @@ describe("failures", () => {
     const github = createGitHubFake();
     github.seedFile(`projects/${rainId}.json`, rainFile);
     github.failWith(projectPath, 401);
-    const storage = createGitHubStorage({ connection: github.connection, fetch: github.fetch });
+    const storage = createStorageOn(github);
 
     const result = await storage.loadLibrary();
 
@@ -130,7 +199,7 @@ describe("failures", () => {
     const github = createGitHubFake();
     github.seedFile(`projects/${rainId}.json`, rainFile);
     github.goOffline();
-    const storage = createGitHubStorage({ connection: github.connection, fetch: github.fetch });
+    const storage = createStorageOn(github);
 
     const result = await storage.loadProject(rainId);
 
@@ -138,7 +207,8 @@ describe("failures", () => {
   });
 
   it("returns 'token rejected' when this device has no connection", async () => {
-    const storage = createGitHubStorage({ connection: undefined });
+    const github = createGitHubFake({ connected: false });
+    const storage = createStorageOn(github);
 
     const result = await storage.loadLibrary();
 
