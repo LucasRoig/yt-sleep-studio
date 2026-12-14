@@ -169,5 +169,7 @@ Decisions taken provisionally, each with the trigger that reopens it. Trials are
 - **One package, no monorepo.** Trigger: a second deployable, or code that must be shared with another project.
 - **No URL-state library.** The only URL state is the Project id, a path param. Trigger: the first piece of state that belongs in the query string, such as a bookmarkable timeline position. Then reconsider nuqs.
 - **No React Compiler.** Trigger: re-renders become a real performance problem in the Studio's timeline.
+- **CI runs only on `main`, not on pull requests.** Trigger: a broken `main` that the local done commands missed. Then add a `pull_request` trigger to the `checks` job.
+- **No Dependabot for the GitHub Actions.** They are pinned to major tags. Trigger: a workflow breaks or warns because an action's major version is deprecated. Then add Dependabot for `github-actions`.
 - **No end-to-end tests.** Vitest covers the Edit rules, the components and the storage module. Nothing yet checks the built app in a real browser. Trigger: a bug ships that only the built app shows (the base path, routing, the bundle), or the YouTube module is real and playback needs checking in a browser. Then reconsider Playwright. (Convention ids: universal.testing.e2e-only-for-seams, universal.testing.e2e-isolated-run and the testing.playwright entries, rejected for now.)
 - **The Library reads every Project file, one call each.** Trigger: the Library feels slow to load, or holds about 50 Projects. Then fetch all the files in one GitHub GraphQL query.

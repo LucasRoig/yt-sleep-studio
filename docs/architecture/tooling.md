@@ -62,9 +62,9 @@ One GitHub Actions workflow, [`.github/workflows/ci.yml`](../../.github/workflow
 - **`checks` job:** `pnpm install --frozen-lockfile`, then `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`, then it uploads `dist/` as the Pages artifact. CI never runs `pnpm fix` and never writes to the repo.
 - **`deploy` job:** needs `checks`, and publishes the artifact with `actions/deploy-pages` into the `github-pages` environment. Only this job gets `pages: write` and `id-token: write`; the workflow has `contents: read`.
 - **Toolchain:** `jdx/mise-action` installs Node and pnpm from `mise.toml`, so their versions live in one place. The pnpm store is cached, keyed on `pnpm-lock.yaml`.
-- **Production build:** the configuration defaults (`VITE_STORAGE=github`, `VITE_LOG_LEVEL=info`), so the workflow sets no env vars. Hash routing needs no `404.html` fallback.
+- **Production build:** the configuration defaults of [`src/config.ts`](../../src/config.ts) (real GitHub storage, `info` logs), so the workflow sets no env vars. Hash routing needs no `404.html` fallback.
 - **Concurrency:** one `pages` group, with `cancel-in-progress: false`, so a deploy in progress is never cut off.
-- **Actions are pinned to major tags** (`@vN`). No Dependabot for now.
+- **Actions are pinned to major tags** (`@vN`), with no Dependabot for now (see [Version ranges](code-conventions.md#version-ranges-by-default-exact-pins-where-stability-isnt-promised)).
 - Pages must have **Settings → Pages → Source: GitHub Actions** set in the repo.
 
 ## Vite and Vitest
