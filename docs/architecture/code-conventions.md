@@ -321,6 +321,7 @@ There is no shutdown step.
 - Dependencies take caret ranges by default (`^major.minor`).
 - These are pinned exactly: prereleases (beta, RC) until they are stable, Biome (its updates change formatting and lint output), and pnpm, in `package.json` `packageManager` and in `mise.toml`.
 - The lockfile is committed.
+- GitHub Actions are pinned to their major tag (`@vN`), with no Dependabot for now (see [CI and deploy](tooling.md#ci-and-deploy)).
 - [Tooling](tooling.md#stack) lists each dependency with its pin and the decision that added it.
 
 **Why:** ranges bring fixes, and exact pins avoid surprise breakage where semver isn't promised or where updates change output.

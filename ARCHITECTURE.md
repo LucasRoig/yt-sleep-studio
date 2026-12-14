@@ -39,6 +39,7 @@ Each layer gets its own doc under `docs/architecture/` once its stack is decided
 - **TypeScript in one package,** with pnpm, Biome and Vitest. See [Tooling](docs/architecture/tooling.md).
 - **React 19 on Vite,** with React Router in data mode, TanStack Query and Form, Tailwind and a UI kit copied from shadcn. See [Frontend](docs/architecture/frontend.md). ([ADR 0004](docs/adr/0004-react-router-in-data-mode-with-hash-history.md), [ADR 0005](docs/adr/0005-ui-kit-components-copied-from-shadcn-then-owned.md))
 - **Foreseeable failures are values,** returned with neverthrow, never thrown. ([ADR 0002](docs/adr/0002-foreseeable-failures-are-values-with-neverthrow.md))
+- **Each push to `main` is checked and deployed to GitHub Pages** by one workflow. See [Tooling](docs/architecture/tooling.md#ci-and-deploy).
 
 ## Folder structure
 
@@ -124,15 +125,17 @@ The list grows with the project: add an item when a pattern shows up that the ow
 
 ### Done
 
-A change is done when the auto-fixer has run, and then lint, typecheck and test all pass.
+A change is done when the auto-fixer has run, and then lint, typecheck, test and build all pass.
 
 1. `pnpm fix`
 2. `pnpm lint`
 3. `pnpm typecheck`
 4. `pnpm test`
+5. `pnpm build`
 
 - Each step is **one root command**. What each one runs is in [Tooling](docs/architecture/tooling.md#commands). Lint fails on warnings, and it includes the Markdown link check (see [Documentation](docs/architecture/documentation.md#check-markdown-links-in-lint)).
 - There is no git hook. The agent runs the commands itself, and `AGENTS.md` names them.
+- Pull requests get no CI run: CI runs only on `main` (see [Tooling](docs/architecture/tooling.md#ci-and-deploy)). The local `pnpm build` is the only check before `main` that the bundle still builds.
 
 **Why:** a short, fixed checklist that an agent can run without judgement. Having no hook keeps commits fast and removes any reason to bypass hooks.
 
@@ -166,6 +169,7 @@ Decisions taken provisionally, each with the trigger that reopens it. Trials are
 - **One package, no monorepo.** Trigger: a second deployable, or code that must be shared with another project.
 - **No URL-state library.** The only URL state is the Project id, a path param. Trigger: the first piece of state that belongs in the query string, such as a bookmarkable timeline position. Then reconsider nuqs.
 - **No React Compiler.** Trigger: re-renders become a real performance problem in the Studio's timeline.
-- **No CI and no automated deploy.** The done commands run locally, and nothing publishes the app. `base` is already set to the GitHub Pages path, so `pnpm build` produces what Pages would serve. Trigger: the first time the app is needed on another device (the Player on the phone), or a broken `main` that local checks missed. Then add one GitHub Actions workflow that runs the checks and deploys to Pages.
+- **CI runs only on `main`, not on pull requests.** Trigger: a broken `main` that the local done commands missed. Then add a `pull_request` trigger to the `checks` job.
+- **No Dependabot for the GitHub Actions.** They are pinned to major tags. Trigger: a workflow breaks or warns because an action's major version is deprecated. Then add Dependabot for `github-actions`.
 - **No end-to-end tests.** Vitest covers the Edit rules, the components and the storage module. Nothing yet checks the built app in a real browser. Trigger: a bug ships that only the built app shows (the base path, routing, the bundle), or the YouTube module is real and playback needs checking in a browser. Then reconsider Playwright. (Convention ids: universal.testing.e2e-only-for-seams, universal.testing.e2e-isolated-run and the testing.playwright entries, rejected for now.)
 - **The Library reads every Project file, one call each.** Trigger: the Library feels slow to load, or holds about 50 Projects. Then fetch all the files in one GitHub GraphQL query.
