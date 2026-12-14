@@ -1,10 +1,11 @@
 import { getLogger } from "@logtape/logtape";
 import ky, { isHTTPError, isNetworkError, isTimeoutError, type Options } from "ky";
 import { ok, Result, ResultAsync } from "neverthrow";
+import { match } from "ts-pattern";
 import { z } from "zod";
 import { errorWithCause } from "#src/results/error-with-cause";
 import { asResult } from "#src/results/merge-result";
-import type { YouTube } from "./youtube";
+import type { EmbeddedPlayerHandle, EmbeddedPlayerState, YouTube } from "./youtube";
 
 declare global {
   interface Window {
@@ -17,6 +18,12 @@ const logger = getLogger(["app", "youtube"]);
 
 /** How long the IFrame Player API may take to load before the module gives up. */
 const apiLoadTimeoutMs = 10_000;
+
+/**
+ * How long a mounted player may take to be ready. A player never ready would play with no Edit
+ * applied, so the module gives up and says so.
+ */
+const playerReadyTimeoutMs = 15_000;
 
 /**
  * The YouTube module on YouTube itself. A video is looked up through the oEmbed endpoint, which
@@ -64,21 +71,65 @@ export function createYouTubeApi({ fetch }: { fetch?: Options["fetch"] } = {}) {
     const target = document.createElement("div");
     wrapper.append(target);
     element.append(wrapper);
-    const player = createPlayer(api.value, target, videoId);
+    const listeners = new Set<(state: EmbeddedPlayerState) => void>();
+    let markReady = () => {};
+    const ready = new Promise<void>((resolve) => {
+      markReady = resolve;
+    });
+    const player = createPlayer(api.value, target, videoId, {
+      onReady: () => markReady(),
+      onStateChange: (code) => {
+        const state = stateOf(api.value, code);
+        if (state !== undefined) {
+          for (const listener of listeners) {
+            listener(state);
+          }
+        }
+      },
+    });
     if (player.isErr()) {
       wrapper.remove();
       return errorWithCause("UNEXPECTED_ERROR", player.error);
     }
+    const yt = player.value;
+    if (!(await readyInTime(ready))) {
+      yt.destroy();
+      wrapper.remove();
+      return errorWithCause(
+        "NETWORK_ERROR",
+        new Error(`The Embedded player wasn't ready within ${playerReadyTimeoutMs} ms.`),
+      );
+    }
     let destroyed = false;
-    return ok({
+    const handle: EmbeddedPlayerHandle = {
+      getCurrentTimeMs: () => (destroyed ? 0 : Math.round(yt.getCurrentTime() * 1000)),
+      getDurationMs: () => (destroyed ? 0 : Math.round(yt.getDuration() * 1000)),
+      seekToMs(ms) {
+        if (destroyed) {
+          return;
+        }
+        const state = yt.getPlayerState();
+        // `seekTo` would start a player that hasn't started: cueing moves it and keeps it still.
+        if (state === api.value.PlayerState.UNSTARTED || state === api.value.PlayerState.CUED) {
+          yt.cueVideoById({ videoId, startSeconds: ms / 1000 });
+        } else {
+          yt.seekTo(ms / 1000, true);
+        }
+      },
+      onStateChange(listener) {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
       destroy() {
         if (!destroyed) {
           destroyed = true;
-          player.value.destroy();
+          listeners.clear();
+          yt.destroy();
           wrapper.remove();
         }
       },
-    });
+    };
+    return ok(handle);
   }
 
   const youtube: YouTube = {
@@ -116,13 +167,20 @@ function lookupFailure(cause: unknown) {
  * only logged here.
  */
 const createPlayer = Result.fromThrowable(
-  (api: typeof YT, target: HTMLElement, videoId: string) =>
+  (
+    api: typeof YT,
+    target: HTMLElement,
+    videoId: string,
+    events: { onReady: () => void; onStateChange: (code: YT.PlayerState) => void },
+  ) =>
     new api.Player(target, {
       videoId,
       width: "100%",
       height: "100%",
       playerVars: { autoplay: 0, playsinline: 1 },
       events: {
+        onReady: events.onReady,
+        onStateChange: (event) => events.onStateChange(event.data),
         onError: (event) =>
           logger.warning("YouTube can't play video {videoId}: error {code}.", {
             videoId,
@@ -132,6 +190,28 @@ const createPlayer = Result.fromThrowable(
     }),
   (cause) => cause,
 );
+
+/** The player's state as the contract names it, or `undefined` for one it doesn't report. */
+const stateOf = (api: typeof YT, code: YT.PlayerState) =>
+  match(code)
+    .returnType<EmbeddedPlayerState | undefined>()
+    .with(api.PlayerState.PLAYING, () => "playing")
+    .with(api.PlayerState.PAUSED, () => "paused")
+    .with(api.PlayerState.ENDED, () => "ended")
+    .with(api.PlayerState.BUFFERING, () => "buffering")
+    .with(api.PlayerState.CUED, () => "cued")
+    .otherwise(() => undefined);
+
+/** Whether `ready` settles before the player's timeout. */
+function readyInTime(ready: Promise<void>) {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    ready.then(() => true),
+    new Promise<boolean>((resolve) => {
+      timeout = setTimeout(() => resolve(false), playerReadyTimeoutMs);
+    }),
+  ]).finally(() => clearTimeout(timeout));
+}
 
 /**
  * Loads YouTube's IFrame Player API by injecting its script, unless it is already there. Rejects
