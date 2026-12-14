@@ -53,6 +53,7 @@ describe("the Player", () => {
 
     expect(await screen.findByText(/NETWORK_ERROR/)).toBeDefined();
     expect(screen.queryByRole("region", { name: "Embedded player" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Ocean waves" })).toBeDefined();
     expect(screen.getByRole("link", { name: "Back to Library" })).toBeDefined();
   });
 

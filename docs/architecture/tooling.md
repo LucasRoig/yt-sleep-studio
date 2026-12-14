@@ -102,7 +102,7 @@ One `tsconfig.json` at the root, type-check only (the bundler and Vitest compile
 "types": ["vite/client"]
 ```
 
-The DOM libraries are added to `lib`. `types` lists the global types explicitly, so none leak in: a global type is added only when the code needs it. `vite/client` is there for `import.meta.env`, which `config.ts` reads. No `paths`: imports across folders go through the `#src/*` subpath import in `package.json`, which maps to `./src/*.js`. TypeScript, Vite and Vitest all map that `.js` back to the `.ts` or `.tsx` source. A target list like `["./src/*.ts", "./src/*.tsx"]` passes typecheck but fails `pnpm build`, because Vite tries only the first entry.
+The DOM libraries are added to `lib`. `types` lists the global types explicitly, so none leak in: a global type is added only when the code needs it. `vite/client` is there for `import.meta.env`, which `config.ts` reads, and `youtube` for the `YT` global of YouTube's IFrame Player API, which only `src/youtube/` may use. No `paths`: imports across folders go through the `#src/*` subpath import in `package.json`, which maps to `./src/*.js`. TypeScript, Vite and Vitest all map that `.js` back to the `.ts` or `.tsx` source. A target list like `["./src/*.ts", "./src/*.tsx"]` passes typecheck but fails `pnpm build`, because Vite tries only the first entry.
 
 **Why:** `noUncheckedIndexedAccess` forces handling missing array and record entries, and `verbatimModuleSyntax` keeps type-only imports explicit.
 

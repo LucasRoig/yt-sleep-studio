@@ -77,7 +77,7 @@ Where code goes:
 
 - A screen and the domain components of one mode go in that mode's folder. See [Frontend](docs/architecture/frontend.md#mode-folders-hold-the-screens).
 - A rule about Edits that doesn't depend on the UI goes in `edits/`. The Project's shape and file format go in `projects/`.
-- Only `storage/` calls GitHub's API or local storage, and only `youtube/` calls YouTube: oEmbed, and later the player. See [Code conventions](docs/architecture/code-conventions.md#each-kind-of-external-effect-goes-through-one-module).
+- Only `storage/` calls GitHub's API or local storage, and only `youtube/` calls YouTube: oEmbed and the Embedded player. See [Code conventions](docs/architecture/code-conventions.md#each-kind-of-external-effect-goes-through-one-module).
 - A generic component with no domain knowledge goes in `ui-kit/`.
 - When none of these fits, ask the owner (see [What the owner decides](#what-the-owner-decides)).
 

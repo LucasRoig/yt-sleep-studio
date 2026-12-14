@@ -1,8 +1,12 @@
 import { getLogger } from "@logtape/logtape";
 import { useEffect, useRef, useState } from "react";
+import type { ExtractErr } from "#src/results/merge-result";
 import { useYouTube } from "#src/services";
+import type { YouTube } from "#src/youtube/youtube";
 
 const logger = getLogger(["app", "player"]);
+
+type MountFailure = ExtractErr<Awaited<ReturnType<YouTube["mountPlayer"]>>>;
 
 /**
  * The Embedded player for a Source video, full width at 16:9. It is mounted when the component
@@ -12,21 +16,21 @@ const logger = getLogger(["app", "player"]);
 export function EmbeddedPlayer({ videoId }: { videoId: string }) {
   const youtube = useYouTube();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [failure, setFailure] = useState<string>();
+  // The failure belongs to one video: another video gets a fresh try.
+  const [failure, setFailure] = useState<{ videoId: string; kind: MountFailure["kind"] }>();
 
   useEffect(() => {
     const container = containerRef.current;
     if (container === null) {
       return;
     }
-    setFailure(undefined);
     let unmounted = false;
     let destroy: (() => void) | undefined;
     void youtube.mountPlayer(container, videoId).then((result) => {
       if (result.isErr()) {
-        logger.error("The Embedded player couldn't be mounted: {kind}.", { ...result.error });
         if (!unmounted) {
-          setFailure(result.error.kind);
+          logger.error("The Embedded player couldn't be mounted: {kind}.", { ...result.error });
+          setFailure({ videoId, kind: result.error.kind });
         }
         return;
       }
@@ -43,11 +47,11 @@ export function EmbeddedPlayer({ videoId }: { videoId: string }) {
     };
   }, [youtube, videoId]);
 
-  if (failure !== undefined) {
+  if (failure?.videoId === videoId) {
     return (
       <section role="alert" className="w-full rounded-lg border border-destructive/40 p-4">
         <h2 className="font-semibold text-destructive">The video couldn't be loaded.</h2>
-        <p className="mt-1 text-muted-foreground text-sm">Error code: {failure}</p>
+        <p className="mt-1 text-muted-foreground text-sm">Error code: {failure.kind}</p>
       </section>
     );
   }

@@ -233,7 +233,7 @@ The app has three external effects, and each one has exactly one module allowed 
 |---|---|
 | GitHub's REST API (the data repo) | the storage module |
 | Local storage (the device's token and data repo) | the storage module |
-| YouTube: video lookups through oEmbed, and the embedded player | the YouTube module |
+| YouTube: video lookups through oEmbed, and the Embedded player | the YouTube module |
 
 - Everything else calls the owning module.
 - The module speaks the domain. Callers pass a Project id, never a URL, a file path or a storage key. They get back domain values, or error values as described in [Errors](#errors).
