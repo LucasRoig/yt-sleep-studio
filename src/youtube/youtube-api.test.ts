@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createYouTubePlayer } from "#src/youtube/youtube-player";
+import { createYouTubeApi } from "#src/youtube/youtube-api";
 
 /**
  * A stand-in for YouTube's oEmbed endpoint: answers `status` with `body`, and records each URL
@@ -26,7 +26,7 @@ describe("lookUpVideo", () => {
       author_name: "Some channel",
       type: "video",
     });
-    const youtube = createYouTubePlayer({ fetch: oEmbed.fetch });
+    const youtube = createYouTubeApi({ fetch: oEmbed.fetch });
 
     const video = await youtube.lookUpVideo("dQw4w9WgXcQ");
 
@@ -47,7 +47,7 @@ describe("lookUpVideo", () => {
     ["is behind a rate limit", 429, "RATE_LIMITED"],
     ["fails on YouTube's side", 500, "UNEXPECTED_ERROR"],
   ])("returns an error value when the video %s", async (_, status, kind) => {
-    const youtube = createYouTubePlayer({ fetch: createOEmbedFake(status).fetch });
+    const youtube = createYouTubeApi({ fetch: createOEmbedFake(status).fetch });
 
     const video = await youtube.lookUpVideo("dQw4w9WgXcQ");
 
@@ -56,7 +56,7 @@ describe("lookUpVideo", () => {
 
   it("asks oEmbed only once, even for a failure that could be retried", async () => {
     const oEmbed = createOEmbedFake(503);
-    const youtube = createYouTubePlayer({ fetch: oEmbed.fetch });
+    const youtube = createYouTubeApi({ fetch: oEmbed.fetch });
 
     await youtube.lookUpVideo("dQw4w9WgXcQ");
 
@@ -64,7 +64,7 @@ describe("lookUpVideo", () => {
   });
 
   it("returns 'unexpected' for an answer with no title", async () => {
-    const youtube = createYouTubePlayer({ fetch: createOEmbedFake(200, { type: "video" }).fetch });
+    const youtube = createYouTubeApi({ fetch: createOEmbedFake(200, { type: "video" }).fetch });
 
     const video = await youtube.lookUpVideo("dQw4w9WgXcQ");
 
@@ -72,7 +72,7 @@ describe("lookUpVideo", () => {
   });
 
   it("returns 'offline' when YouTube can't be reached", async () => {
-    const youtube = createYouTubePlayer({
+    const youtube = createYouTubeApi({
       fetch: async () => {
         throw new TypeError("Failed to fetch");
       },

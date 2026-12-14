@@ -31,6 +31,7 @@ The project is one package: TypeScript, managed with pnpm, with no workspaces an
 | lucide-react | icons | caret | UI stack and folder structure |
 | Sonner | notifications | caret | UI stack and folder structure |
 | jsdom, @testing-library/react, @testing-library/user-event | component tests | caret | UI stack and folder structure |
+| @types/youtube | types of YouTube's IFrame Player API, for the Embedded player | caret | Player: play the Source video |
 
 What each UI library is for, and the rules around it, are in [Frontend](frontend.md#stack).
 
@@ -101,7 +102,7 @@ One `tsconfig.json` at the root, type-check only (the bundler and Vitest compile
 "types": ["vite/client"]
 ```
 
-The DOM libraries are added to `lib`. `types` lists the global types explicitly, so none leak in: a global type is added only when the code needs it. `vite/client` is there for `import.meta.env`, which `config.ts` reads. No `paths`: imports across folders go through the `#src/*` subpath import in `package.json`, which maps to `./src/*.js`. TypeScript, Vite and Vitest all map that `.js` back to the `.ts` or `.tsx` source. A target list like `["./src/*.ts", "./src/*.tsx"]` passes typecheck but fails `pnpm build`, because Vite tries only the first entry.
+The DOM libraries are added to `lib`. `types` lists the global types explicitly, so none leak in: a global type is added only when the code needs it. `vite/client` is there for `import.meta.env`, which `config.ts` reads, and `youtube` for the `YT` global of YouTube's IFrame Player API, which only `src/youtube/` may use. No `paths`: imports across folders go through the `#src/*` subpath import in `package.json`, which maps to `./src/*.js`. TypeScript, Vite and Vitest all map that `.js` back to the `.ts` or `.tsx` source. A target list like `["./src/*.ts", "./src/*.tsx"]` passes typecheck but fails `pnpm build`, because Vite tries only the first entry.
 
 **Why:** `noUncheckedIndexedAccess` forces handling missing array and record entries, and `verbatimModuleSyntax` keeps type-only imports explicit.
 
@@ -165,7 +166,7 @@ A convention Biome has no rule for, or a repo-wide ban with a path exception, is
 | [`ui-free-layers.grit`](../../biome-plugins/ui-free-layers.grit) | importing or re-exporting `react`, `react-dom` or their subpaths in `src/edits/`, `src/projects/`, `src/storage/` and `src/youtube/`, and `@tanstack/**` in the first three. It would otherwise repeat in four overrides | [Module boundaries are enforced by a tool](code-conventions.md#module-boundaries-are-enforced-by-a-tool) |
 | [`cross-folder-imports-via-src.grit`](../../biome-plugins/cross-folder-imports-via-src.grit) | a relative import starting with `../`, and one into a folder (`./<folder>/`) from a file in `src/`'s root | [One way to resolve imports](code-conventions.md#one-way-to-resolve-imports-src-across-folders--inside-one) |
 | [`effects-in-their-modules.grit`](../../biome-plugins/effects-in-their-modules.grit) | `fetch`, importing `ky`, `localStorage`, `sessionStorage` and `YT` outside `src/storage/` and `src/youtube/`, as bare globals or through `window.`, `globalThis.` or `self.`. An object key or property of the same name elsewhere is allowed | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
-| [`real-effects-at-the-root.grit`](../../biome-plugins/real-effects-at-the-root.grit) | importing or re-exporting `github-storage` or `youtube-player` outside `src/main.tsx`, `src/app-root.tsx` and the module's own folder | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
+| [`real-effects-at-the-root.grit`](../../biome-plugins/real-effects-at-the-root.grit) | importing or re-exporting `github-storage` or `youtube-api` outside `src/main.tsx`, `src/app-root.tsx` and the module's own folder | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
 | [`no-test-code-in-app.grit`](../../biome-plugins/no-test-code-in-app.grit) | a static import or re-export of a `.fake` or `.test-support` file outside `*.test.*`, `*.fake.*` and `*.test-support.*` files. `main.tsx`'s dynamic `import()` of the fake storage module isn't a static import, so it needs no exception | [A file's role is visible in its name](code-conventions.md#a-files-role-is-visible-in-its-name) |
 
 `errors-via-results` matches each import specifier on its own, so `import { err, errAsync }` reports both, and an alias such as `errAsync as later` is caught too. `effects-in-their-modules` matches only references to the globals, so an object key or a property named `fetch` elsewhere is allowed.

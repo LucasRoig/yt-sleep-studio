@@ -8,7 +8,7 @@ import { configResult } from "#src/config";
 import { configureLogging } from "#src/logger";
 import { createRouter } from "#src/router";
 import { createGitHubStorage, readDeviceConnection } from "#src/storage/github-storage";
-import { createYouTubePlayer } from "#src/youtube/youtube-player";
+import { createYouTubeApi } from "#src/youtube/youtube-api";
 import "./styles.css";
 
 const rootElement = document.getElementById("root");
@@ -46,7 +46,7 @@ const storage = await match(config.storage)
   })
   .with("github", () => createGitHubStorage({ connection }))
   .exhaustive();
-const youtube = createYouTubePlayer();
+const youtube = createYouTubeApi();
 
 // 5. The QueryClient and the router, once, outside React: loaders reach both through the router.
 const queryClient = createQueryClient();

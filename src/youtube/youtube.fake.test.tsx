@@ -32,3 +32,29 @@ describe("failWith", () => {
     expect((await youtube.lookUpVideo("dQw4w9WgXcQ")).isOk()).toBe(true);
   });
 });
+
+describe("mountPlayer", () => {
+  it("appends a placeholder for the video, removed by destroy()", async () => {
+    const youtube = createFakeYouTube();
+    const element = document.createElement("div");
+
+    const player = (await youtube.mountPlayer(element, "dQw4w9WgXcQ"))._unsafeUnwrap();
+
+    const placeholder = element.querySelector('[role="region"][aria-label="Embedded player"]');
+    expect(placeholder?.getAttribute("data-video-id")).toBe("dQw4w9WgXcQ");
+    expect(youtube.mountedPlayers()).toEqual(["dQw4w9WgXcQ"]);
+    player.destroy();
+    expect(element.childElementCount).toBe(0);
+    expect(youtube.mountedPlayers()).toEqual([]);
+  });
+
+  it("fails with the scripted error", async () => {
+    const youtube = createFakeYouTube();
+    youtube.failWith("mountPlayer", { kind: "NETWORK_ERROR" });
+
+    const player = await youtube.mountPlayer(document.createElement("div"), "dQw4w9WgXcQ");
+
+    expect(player._unsafeUnwrapErr().kind).toBe("NETWORK_ERROR");
+    expect(youtube.mountedPlayers()).toEqual([]);
+  });
+});

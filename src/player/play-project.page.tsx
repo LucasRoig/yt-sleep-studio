@@ -5,8 +5,12 @@ import { projectQuery } from "#src/queries";
 import { useStorage } from "#src/services";
 import { buttonVariants } from "#src/ui-kit/button";
 import { libraryUrl } from "#src/urls";
+import { EmbeddedPlayer } from "./embedded-player";
 
-/** The Player, for now a placeholder that shows the Project's Title, with a way back to the Library. */
+/**
+ * The Player: the Project's Title and its Source video in the Embedded player, with a way back to
+ * the Library. The Project's Edits are not applied yet.
+ */
 export function PlayProjectPage({ projectId }: { projectId: string }) {
   const {
     data: { project },
@@ -19,6 +23,7 @@ export function PlayProjectPage({ projectId }: { projectId: string }) {
         Back to Library
       </Link>
       <h1 className="font-semibold text-2xl">{project.title}</h1>
+      <EmbeddedPlayer videoId={project.videoId} />
     </section>
   );
 }
