@@ -37,7 +37,7 @@ _Avoid_: Transition, crossfade
 ### Modes
 
 **Studio**:
-The mode where the user creates Projects and places their Edits on a timeline.
+The mode where the user places a Project's Edits on a timeline.
 _Avoid_: Editor, admin
 
 **Player**:
@@ -45,7 +45,7 @@ The mode where the user picks a Project from the library and plays it with its E
 _Avoid_: Viewer
 
 **Library**:
-The list of all Projects, the Player's starting point.
+The list of all Projects. The app's home, where the user opens a Project in the Player or creates a new one.
 _Avoid_: Catalog, collection
 
 **Original preview**:
