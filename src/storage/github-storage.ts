@@ -1,5 +1,6 @@
 import ky, { isHTTPError, isNetworkError, isTimeoutError, type Options } from "ky";
 import { ok, Result, ResultAsync } from "neverthrow";
+import { match, P } from "ts-pattern";
 import { z } from "zod";
 import { parseProjectFile } from "#src/projects/project-file";
 import { errorWithCause } from "#src/results/error-with-cause";
@@ -58,7 +59,7 @@ export function createGitHubStorage({
       }
       return errorWithCause(file.error.kind, file.error.cause);
     }
-    const raw = parseJson(file.value.content);
+    const raw = decodeFileContent(file.value.content);
     if (raw.isErr()) {
       return errorWithCause("PROJECT_FILE_INVALID", raw.error);
     }
@@ -91,16 +92,23 @@ export function createGitHubStorage({
         library.projects.push(file.value.project);
         continue;
       }
-      const error = file.error;
-      if (error.kind === "PROJECT_FILE_INVALID" || error.kind === "PROJECT_FILE_FROM_NEWER_APP") {
-        library.unreadableFiles.push({ projectId, error });
-        continue;
+      const failure = match(file.error)
+        .with({ kind: P.union("PROJECT_FILE_INVALID", "PROJECT_FILE_FROM_NEWER_APP") }, (error) => {
+          library.unreadableFiles.push({ projectId, error });
+          return undefined;
+        })
+        // A file the listing named, gone by the time it was read.
+        .with({ kind: "PROJECT_NOT_FOUND" }, (error) =>
+          errorWithCause("UNEXPECTED_ERROR", error.cause),
+        )
+        .with(
+          { kind: P.union("TOKEN_REJECTED", "RATE_LIMITED", "NETWORK_ERROR", "UNEXPECTED_ERROR") },
+          (error) => errorWithCause(error.kind, error.cause),
+        )
+        .exhaustive();
+      if (failure !== undefined) {
+        return failure;
       }
-      // Deleted between the listing and the read: it is no longer in the Library.
-      if (error.kind === "PROJECT_NOT_FOUND") {
-        continue;
-      }
-      return errorWithCause(error.kind, error.cause);
     }
     return ok(library);
   }
@@ -122,7 +130,10 @@ function requestFailure(cause: unknown) {
     if (status === 404) {
       return errorWithCause("NOT_FOUND", cause);
     }
-    if (status === 429 || (status === 403 && headers.get("x-ratelimit-remaining") === "0")) {
+    // GitHub's primary limit says it has none left, its secondary limit says when to retry.
+    const limited =
+      headers.get("x-ratelimit-remaining") === "0" || headers.get("retry-after") !== null;
+    if (status === 429 || (status === 403 && limited)) {
       return errorWithCause("RATE_LIMITED", cause);
     }
     return errorWithCause("UNEXPECTED_ERROR", cause);
@@ -144,7 +155,7 @@ const fileSchema = z.object({
 });
 
 /** The file's content: base64 (GitHub wraps it in lines) decoded as UTF-8, then JSON. */
-const parseJson = Result.fromThrowable(
+const decodeFileContent = Result.fromThrowable(
   (base64: string): unknown => {
     const bytes = Uint8Array.from(atob(base64.replaceAll("\n", "")), (char) => char.charCodeAt(0));
     return JSON.parse(new TextDecoder().decode(bytes));

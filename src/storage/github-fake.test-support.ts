@@ -1,3 +1,5 @@
+import type { GitHubConnection } from "./github-storage";
+
 /**
  * An in-memory stand-in for the parts of GitHub's REST API the storage module calls: the repo
  * check, the `projects/` listing and file reads. Its `fetch` is handed to the storage module in
@@ -7,11 +9,7 @@ export function createGitHubFake({
   token = "test-token",
   owner = "owner",
   name = "data-repo",
-}: {
-  token?: string;
-  owner?: string;
-  name?: string;
-} = {}) {
+}: Partial<GitHubConnection> = {}) {
   /** File contents keyed by path in the data repo, such as `projects/<project-id>.json`. */
   const files = new Map<string, { text: string; sha: string }>();
   /** Scripted failures keyed by request path, such as `/repos/owner/data-repo/contents/projects`. */

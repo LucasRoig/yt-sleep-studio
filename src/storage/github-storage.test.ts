@@ -89,6 +89,7 @@ describe("failures", () => {
   it.each([
     ["a rejected token", 401, {}, "TOKEN_REJECTED"],
     ["an exhausted rate limit", 403, { "x-ratelimit-remaining": "0" }, "RATE_LIMITED"],
+    ["a secondary rate limit", 403, { "retry-after": "60" }, "RATE_LIMITED"],
     ["a refusal for another reason", 403, {}, "UNEXPECTED_ERROR"],
   ])("maps %s to its error value", async (_, status, headers, kind) => {
     const github = createGitHubFake();
