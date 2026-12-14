@@ -1,9 +1,10 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "react-router";
 import type { createRouter } from "#src/router";
-import { StorageContext } from "#src/services";
+import { StorageContext, YouTubeContext } from "#src/services";
 import { Notifications, notifyFailure } from "#src/shell/notifications";
 import type { Storage } from "#src/storage/storage";
+import type { YouTube } from "#src/youtube/youtube";
 
 declare module "@tanstack/react-query" {
   interface Register {
@@ -44,25 +45,29 @@ export function createQueryClient() {
 }
 
 /**
- * The composition root: provides the QueryClient, the storage module, the router and the
- * notifications. `main.tsx` builds the QueryClient and the router once and passes them in: built in
+ * The composition root: provides the QueryClient, the storage module, the YouTube module, the
+ * router and the notifications. `main.tsx` builds the QueryClient and the router once and passes them in: built in
  * a `useState` initializer, `StrictMode` would create the router twice in dev and leave the
  * discarded one listening to the history.
  */
 export function AppRoot({
   queryClient,
   storage,
+  youtube,
   router,
 }: {
   queryClient: QueryClient;
   storage: Storage;
+  youtube: YouTube;
   router: ReturnType<typeof createRouter>;
 }) {
   return (
     <QueryClientProvider client={queryClient}>
       <StorageContext value={storage}>
-        <RouterProvider router={router} />
-        <Notifications />
+        <YouTubeContext value={youtube}>
+          <RouterProvider router={router} />
+          <Notifications />
+        </YouTubeContext>
       </StorageContext>
     </QueryClientProvider>
   );

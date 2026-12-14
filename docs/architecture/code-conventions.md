@@ -25,7 +25,7 @@ A file's role is a dotted suffix before the extension. The list of roles is kept
 | Suffix | Meaning |
 |---|---|
 | `.test.ts` / `.test.tsx` | a test, next to the file it tests (see [Testing](testing.md#tests-sit-next-to-their-source)) |
-| `.fake.ts` | the fake implementation of the storage module or the YouTube module, used by tests (and by `pnpm dev`, see [Configuration](#configuration-is-parsed-once-in-one-module)) |
+| `.fake.ts` | the fake implementation of the storage module or the YouTube module, used by tests (the storage fake also by `pnpm dev`, see [Configuration](#configuration-is-parsed-once-in-one-module)) |
 | `.test-support.ts` / `.test-support.tsx` | code used only by tests that isn't a fake of a module: the helper that renders through the app root, the in-memory GitHub fake |
 | `.page.tsx` | a page: the top component of one screen, imported only by its route file (see [Frontend](frontend.md#routes-are-thin-and-screens-dont-know-the-router)) |
 
@@ -191,7 +191,7 @@ if (project.isErr()) {
 
 ### Wrap throwing calls only at the edges
 
-`Result.fromThrowable` and `ResultAsync.fromPromise` are used only where third-party code can throw: calls to GitHub's API, local storage, the YouTube player API and `JSON.parse` of external data. Everything else receives `Result`s and wraps nothing itself.
+`Result.fromThrowable` and `ResultAsync.fromPromise` are used only where third-party code can throw: calls to GitHub's API, local storage, YouTube's oEmbed endpoint, the YouTube player API and `JSON.parse` of external data. Everything else receives `Result`s and wraps nothing itself.
 
 **Why:** each throwing boundary is wrapped once, so the rest of the code needs no `try`/`catch`.
 
@@ -233,7 +233,7 @@ The app has three external effects, and each one has exactly one module allowed 
 |---|---|
 | GitHub's REST API (the data repo) | the storage module |
 | Local storage (the device's token and data repo) | the storage module |
-| The YouTube embedded player | the YouTube module |
+| YouTube: video lookups through oEmbed, and the embedded player | the YouTube module |
 
 - Everything else calls the owning module.
 - The module speaks the domain. Callers pass a Project id, never a URL, a file path or a storage key. They get back domain values, or error values as described in [Errors](#errors).
@@ -275,7 +275,7 @@ The app has three external effects, and each one has exactly one module allowed 
   | `VITE_STORAGE` | `github` or `fake` | `github` |
   | `VITE_LOG_LEVEL` | a LogTape level | `info` |
 
-- Vite loads the env files itself: no dotenv. `.env.development` is committed and sets `VITE_STORAGE=fake`, so `pnpm dev` runs on the fake storage module, seeded with a few sample Projects. A fresh clone needs no token, and development never touches the real Library.
+- Vite loads the env files itself: no dotenv. `.env.development` is committed and sets `VITE_STORAGE=fake`, so `pnpm dev` runs on the fake storage module, seeded with a few sample Projects. A fresh clone needs no token, and development never touches the real Library. The YouTube module is always the real one: a video lookup changes nothing.
 - `.env.local` is gitignored. It is the deliberate way to point the dev server at a real data repo. `.env.example` is committed and documents every variable with its default.
 - `main.tsx` loads the fake storage module with a dynamic `import()` only when `VITE_STORAGE` is `fake`, so the production bundle doesn't contain it. The import sits behind a check of `import.meta.env.VITE_STORAGE` itself, the one read outside `config.ts`: Vite inlines it at build time, so without the fake the import is dead code and no chunk is emitted.
 

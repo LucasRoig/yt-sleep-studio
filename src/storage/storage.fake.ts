@@ -1,5 +1,6 @@
 import { ok, type Result, ResultAsync } from "neverthrow";
-import { parseProjectFile } from "#src/projects/project-file";
+import type { Project } from "#src/projects/project";
+import { parseProjectFile, serializeProjectFile } from "#src/projects/project-file";
 import { errorWithCause } from "#src/results/error-with-cause";
 import { asResult, type ExtractErr } from "#src/results/merge-result";
 import { simpleError } from "#src/results/simple-error";
@@ -87,6 +88,20 @@ export function createFakeStorage(
     return ok({ project: project.value, version: file.version });
   }
 
+  function createProject(project: Project) {
+    if (repo === undefined) {
+      return simpleError("TOKEN_REJECTED");
+    }
+    // The real module validates the Project the same way before writing it.
+    const text = serializeProjectFile(project);
+    if (text.isErr()) {
+      return text;
+    }
+    const version = crypto.randomUUID();
+    stored.set(project.id, { content: JSON.parse(text.value), version });
+    return ok({ version });
+  }
+
   const failures: { [F in keyof Storage]?: ErrorOf<F> } = {};
 
   const storage: Storage = {
@@ -97,6 +112,8 @@ export function createFakeStorage(
       }
       return asResultAsync(failed ?? ok(undefined));
     },
+    createProject: (project) =>
+      asResultAsync(failure(failures.createProject) ?? createProject(project)),
     connectedRepo: () => repo,
     disconnect: () => {
       repo = undefined;

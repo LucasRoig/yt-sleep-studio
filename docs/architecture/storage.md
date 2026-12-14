@@ -49,7 +49,7 @@ The app writes only under `projects/`. The README and anything else in the repo 
 - JSON, pretty-printed with 2 spaces and ending with a newline, so each commit's diff is readable.
 - Fields: `formatVersion`, `id`, `title`, `videoId` (the Source video's YouTube id) and `edits`. Each Edit is tagged by `kind`, like the domain types (see [Code conventions](code-conventions.md#new-variants-break-compilation-everywhere-they-arent-handled)).
 - Times are **integer milliseconds** of the Source video. Floats would put noise like `12.300000001` into the diffs.
-- The Title is prefilled with the YouTube video's title when the Project is created, and the user can change it.
+- The Title is prefilled with the YouTube video's title when the Project is created, and the user can change it. It is never empty and has no spaces around it: the schema refuses such a file on read and on write, and the form trims what the user typed.
 - The Project file module parses the file with a Zod schema on read and validates it on write (see [Stored Project files are parsed, never trusted](code-conventions.md#stored-project-files-are-parsed-never-trusted)).
 
 Example (the schema of each version is in [`project-file.ts`](../../src/projects/project-file.ts)):
@@ -99,8 +99,9 @@ Example (the schema of each version is in [`project-file.ts`](../../src/projects
 
 ## Calling GitHub's API
 
-- The storage module calls GitHub with **ky**. No other code imports `ky` or calls `fetch`, and no Octokit.
-- It uses five calls: check the repo (`GET /repos/{owner}/{name}`), list `projects/`, get a file, put a file, delete a file (the Contents API).
+- The storage module calls GitHub with **ky**, and no Octokit. Only the storage module and the YouTube module import `ky` or call `fetch`.
+- It uses five calls: check the repo (`GET /repos/{owner}/{name}`), list `projects/`, get a file, put a file, delete a file (the Contents API). Creating a Project is a put with no `sha`.
+- A 403 on a write that isn't a rate limit is "token can't write": the token lacks Contents write permission.
 - Every read uses `cache: "no-store"`, so the browser's HTTP cache can't hide a write that just happened (see [Frontend](frontend.md)).
 - File content is base64-encoded and decoded as **UTF-8**, so Titles with accents survive the round trip.
 - Reads keep ky's default retries. Writes (PUT and DELETE) are **never retried**: if a save's response is lost (a 502 or a timeout) after GitHub committed it, a retry would send the old version and get a false conflict.
@@ -108,7 +109,7 @@ Example (the schema of each version is in [`project-file.ts`](../../src/projects
 
 **Why:** five endpoints don't need a GitHub client library. ky adds retries, timeouts and JSON handling over `fetch` without hiding the requests.
 
-**Enforcement:** the calls are in [`github-storage.ts`](../../src/storage/github-storage.ts). The `effects-in-their-modules` Biome plugin bans `fetch` and importing `ky` outside the storage module (see [Tooling](tooling.md#biome-plugins)).
+**Enforcement:** the calls are in [`github-storage.ts`](../../src/storage/github-storage.ts). The `effects-in-their-modules` Biome plugin bans `fetch` and importing `ky` outside the storage and YouTube modules (see [Tooling](tooling.md#biome-plugins)).
 
 ## Commit messages
 

@@ -184,7 +184,7 @@ declare module "@tanstack/react-query" {
 - Feature code never writes its own `<form>` or submit handler: it calls `useAppForm` and renders each field through `form.AppField`.
 - Form components are rendered inside `<form.AppForm>`, because TanStack Form attaches them to the form but doesn't provide its context.
 - `FormRoot` owns the `<form noValidate>`. It awaits `form.handleSubmit()`, then focuses the first invalid control.
-- `SubmitButton` is disabled only while the form is submitting. A field shows its error once it is touched and invalid. `FormErrors` shows only form-level errors.
+- `SubmitButton` is disabled while the form is submitting, and when its caller says the form can't be submitted yet (`FormModal`'s `submitDisabled`, such as New Project's Create before the video is looked up). A field shows its error once it is touched and invalid. `FormErrors` shows only form-level errors.
 - `FormModal` resets the form whenever it closes, however it is closed, and an outside click doesn't dismiss it. A modal's `onSuccess` only closes it: the global invalidation refreshes the data.
 - A field is validated with a Zod schema. A control that knows the domain, such as a Fade length, is wired inline with `form.AppField` and the field primitives, not added to the kit.
 

@@ -9,10 +9,16 @@ import type { Project } from "./project";
 
 const millisecondsSchema = z.int().nonnegative();
 
+/** A Title is never empty, and has no spaces around it. */
+const titleSchema = z
+  .string()
+  .min(1)
+  .refine((title) => title === title.trim(), "A Title has no spaces around it");
+
 const projectFileV1Schema = z.object({
   formatVersion: z.literal(1),
   id: z.uuid(),
-  title: z.string(),
+  title: titleSchema,
   videoId: z.string().min(1),
   edits: z.array(
     z.discriminatedUnion("kind", [

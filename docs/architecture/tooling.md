@@ -19,7 +19,7 @@ The project is one package: TypeScript, managed with pnpm, with no workspaces an
 | ts-pattern | exhaustive matching | caret | Language, monorepo and toolchain |
 | LogTape | logging | caret | Language, monorepo and toolchain |
 | Zod | runtime schemas: Project files, configuration | caret | Projects in the data repo |
-| ky | HTTP client of the storage module | caret | Projects in the data repo |
+| ky | HTTP client of the storage module and the YouTube module | caret | Projects in the data repo |
 | remark-cli, remark-validate-links | Markdown link check | caret | Language, monorepo and toolchain |
 | React 19, react-dom | UI framework | caret | UI stack and folder structure |
 | Vite, @vitejs/plugin-react | dev server and build | caret | UI stack and folder structure |

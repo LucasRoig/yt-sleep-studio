@@ -33,6 +33,9 @@ describe("parseProjectFile", () => {
     ["not an object", "rain"],
     ["no formatVersion", { ...v1File, formatVersion: undefined }],
     ["a missing Title", { ...v1File, title: undefined }],
+    ["an empty Title", { ...v1File, title: "" }],
+    ["a whitespace-only Title", { ...v1File, title: "   " }],
+    ["a Title with spaces around it", { ...v1File, title: " Rain " }],
     ["an unknown kind of Edit", { ...v1File, edits: [{ kind: "echo", startMs: 0, endMs: 10 }] }],
     [
       "a time that isn't whole milliseconds",
@@ -80,6 +83,21 @@ describe("serializeProjectFile", () => {
   ]
 }
 `);
+  });
+
+  it.each([
+    ["empty", ""],
+    ["whitespace only", " \t "],
+    ["not trimmed", "Pluie "],
+  ])("refuses a Title that is %s", (_, title) => {
+    const result = serializeProjectFile({
+      id: "3f1c9a52-8d47-4e0b-9c1e-5b2a7d6f0e84",
+      title,
+      videoId: "dQw4w9WgXcQ",
+      edits: [],
+    });
+
+    expect(result._unsafeUnwrapErr().kind).toBe("PROJECT_INVALID");
   });
 
   it("refuses a Project that wouldn't parse back", () => {
