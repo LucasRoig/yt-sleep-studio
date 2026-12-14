@@ -1,5 +1,5 @@
-import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
+import { createQueryClient } from "#src/app-root";
 import { libraryQuery, projectQuery } from "#src/queries";
 import { ResultError } from "#src/results/or-throw";
 import { createFakeStorage } from "#src/storage/storage.fake";
@@ -14,13 +14,11 @@ const rainFile = {
 };
 const brokenId = "9b2d4e61-0c3a-4f7e-8a15-2d6c9e0f1b37";
 
-const newQueryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
 describe("libraryQuery", () => {
   it("reads the Library, unreadable files included", async () => {
     const storage = createFakeStorage({ [rainId]: rainFile, [brokenId]: { title: "no version" } });
 
-    const library = await newQueryClient().query(libraryQuery(storage));
+    const library = await createQueryClient().query(libraryQuery(storage));
 
     expect(library.projects.map((project) => project.title)).toEqual([
       "Rain on a tin roof, 10 hours",
@@ -32,9 +30,10 @@ describe("libraryQuery", () => {
     const storage = createFakeStorage({});
     storage.failWith("loadLibrary", { kind: "RATE_LIMITED" });
 
-    await expect(newQueryClient().query(libraryQuery(storage))).rejects.toEqual(
-      new ResultError({ kind: "RATE_LIMITED" }),
-    );
+    const failure = createQueryClient().query(libraryQuery(storage));
+
+    await expect(failure).rejects.toBeInstanceOf(ResultError);
+    await expect(failure).rejects.toHaveProperty("kind", "RATE_LIMITED");
   });
 });
 
@@ -42,7 +41,7 @@ describe("projectQuery", () => {
   it("reads one Project with its version", async () => {
     const storage = createFakeStorage({ [rainId]: rainFile });
 
-    const loaded = await newQueryClient().query(projectQuery(storage, rainId));
+    const loaded = await createQueryClient().query(projectQuery(storage, rainId));
 
     expect(loaded.project.title).toBe("Rain on a tin roof, 10 hours");
     expect(loaded.version).toEqual(expect.any(String));
@@ -51,7 +50,7 @@ describe("projectQuery", () => {
   it("throws a ResultError for a Project that doesn't exist", async () => {
     const storage = createFakeStorage({});
 
-    const failure = newQueryClient().query(projectQuery(storage, rainId));
+    const failure = createQueryClient().query(projectQuery(storage, rainId));
 
     await expect(failure).rejects.toBeInstanceOf(ResultError);
     await expect(failure).rejects.toHaveProperty("kind", "PROJECT_NOT_FOUND");

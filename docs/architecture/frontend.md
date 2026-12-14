@@ -34,20 +34,7 @@ No URL-state library: see [Revisit later](../../ARCHITECTURE.md#revisit-later). 
 - `library/`, `studio/`, `player/` and `shell/` import only `Link`, `NavLink` and `useNavigate` from `react-router`, and never a route file or a `.page` file.
 - URLs are built by the functions of `src/urls.ts`, such as `playUrl(projectId)`. A component never writes a URL as a string literal. Data mode has no typed `href`, so these functions stand in for it.
 
-Example: the route for `#/play/<project-id>` reads `projectId`, warms the Project's query in its loader, and renders `<PlayProjectPage projectId={projectId} />`. The Player screen never reads the URL itself.
-
-```tsx
-export const playProjectLoader =
-  (queryClient: QueryClient, storage: Storage) =>
-  async ({ params }: LoaderFunctionArgs) => {
-    await queryClient.query(projectQuery(storage, params.projectId ?? ""));
-  };
-
-export function PlayProjectRoute() {
-  const { projectId } = useParams();
-  return <PlayProjectPage projectId={projectId ?? ""} />;
-}
-```
+Example: [`routes/play-project.tsx`](../../src/routes/play-project.tsx), the route for `#/play/<project-id>`, reads `projectId`, warms the Project's query in its loader, and renders `<PlayProjectPage projectId={projectId} />`. The Player screen never reads the URL itself.
 
 **Why:** a screen that receives plain props can be tested and reused without a router, and a later router change stays confined to route files and links.
 

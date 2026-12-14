@@ -81,7 +81,7 @@ Code used by several callers has its own tests, in addition to its callers' test
 ## Component tests run in jsdom with Testing Library
 
 - Vitest has two projects, set in `vite.config.ts`: `*.test.ts` files run in Node, `*.test.tsx` files run in jsdom.
-- Component tests use `@testing-library/react` and `@testing-library/user-event`, and render through the app-root helper above (`app-root.test-support.tsx`), which builds a fresh `QueryClient` per test with `retry: false`.
+- Component tests use `@testing-library/react` and `@testing-library/user-event`, and render through the app-root helper above (`app-root.test-support.tsx`), which builds a fresh `QueryClient` and router per test with `retry: false`.
 - `cleanup()` runs after each test once, in the jsdom project's setup file, because Vitest's globals are off.
 - Switch a test to Vitest Browser Mode only when it needs real layout, such as positions on the timeline. jsdom doesn't lay anything out.
 - A component that renders a `Link` gets `react-router` mocked, with `Link` replaced by a plain `<a href>`. The test asserts the link's role, name and `href`, never the navigation. Tests never use `MemoryRouter`.

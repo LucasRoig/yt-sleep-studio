@@ -81,7 +81,7 @@ Where code goes:
 ## Dependency directions
 
 ```
-main.tsx → app-root.tsx → router.tsx → routes/ → pages in library/ studio/ player/, shell/
+main.tsx → app-root.tsx, router.tsx → routes/ → pages in library/ studio/ player/, shell/
 library/ studio/ player/ shell/ → ui-kit/ · queries.ts · urls.ts · services.tsx · edits/ · projects/ · results/
 queries.ts · services.tsx → storage/ and youtube/ contracts
 storage/ → projects/ → edits/ → results/
