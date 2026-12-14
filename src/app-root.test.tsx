@@ -1,43 +1,58 @@
-import { MutationObserver } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { type MutationMeta, MutationObserver } from "@tanstack/react-query";
+import { act, render, screen, within } from "@testing-library/react";
+import { toast } from "sonner";
+import { afterEach, describe, expect, it } from "vitest";
 import { createQueryClient } from "#src/app-root";
 import { ResultError } from "#src/results/or-throw";
 import { Notifications } from "#src/shell/notifications";
 
-const failWith = (kind: string) => async () => {
+const throwResultError = (kind: string) => async () => {
   throw new ResultError({ kind });
 };
 
-async function runMutation(
+async function runFailingMutation(
   queryClient: ReturnType<typeof createQueryClient>,
   kind: string,
-  meta?: { errorDisplay?: "form" },
+  meta?: MutationMeta,
 ) {
-  const observer = new MutationObserver(queryClient, { mutationFn: failWith(kind), meta });
+  const observer = new MutationObserver(queryClient, { mutationFn: throwResultError(kind), meta });
   await act(() => observer.mutate().catch(() => undefined));
 }
+
+/** The notifications shown, once at least one is. */
+async function findNotifications() {
+  const region = screen.getByRole("region", { name: /Notifications/ });
+  return within(region).findAllByRole("listitem");
+}
+
+// Sonner keeps its toasts in module state, which a new Toaster replays: dismiss them all.
+afterEach(() => {
+  toast.dismiss();
+});
 
 describe("createQueryClient", () => {
   it("notifies a failed write once, with its error code", async () => {
     render(<Notifications />);
     const queryClient = createQueryClient();
 
-    await runMutation(queryClient, "RATE_LIMITED");
-    await runMutation(queryClient, "RATE_LIMITED");
+    await runFailingMutation(queryClient, "RATE_LIMITED");
+    await runFailingMutation(queryClient, "RATE_LIMITED");
 
-    expect(await screen.findAllByText(/RATE_LIMITED/)).toHaveLength(1);
+    const notifications = await findNotifications();
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]?.textContent).toContain("Error code: RATE_LIMITED");
   });
 
   it("leaves a failed write to its form when it shows errors in the form", async () => {
     render(<Notifications />);
     const queryClient = createQueryClient();
 
-    await runMutation(queryClient, "TOKEN_REJECTED", { errorDisplay: "form" });
-    await runMutation(queryClient, "NETWORK_ERROR");
+    await runFailingMutation(queryClient, "TOKEN_REJECTED", { errorDisplay: "form" });
+    await runFailingMutation(queryClient, "NETWORK_ERROR");
 
-    await screen.findByText(/NETWORK_ERROR/);
-    expect(screen.queryByText(/TOKEN_REJECTED/)).toBeNull();
+    const notifications = await findNotifications();
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]?.textContent).toContain("Error code: NETWORK_ERROR");
   });
 
   it("notifies a failed refresh, but leaves a failed first load to the error element", async () => {
@@ -47,15 +62,20 @@ describe("createQueryClient", () => {
 
     await act(async () => {
       await queryClient
-        .fetchQuery({ queryKey: ["first"], queryFn: failWith("OFFLINE") })
+        .fetchQuery({ queryKey: ["first"], queryFn: throwResultError("OFFLINE") })
         .catch(() => undefined);
       await queryClient
-        .fetchQuery({ queryKey: ["library"], queryFn: failWith("NETWORK_ERROR"), staleTime: 0 })
+        .fetchQuery({
+          queryKey: ["library"],
+          queryFn: throwResultError("NETWORK_ERROR"),
+          staleTime: 0,
+        })
         .catch(() => undefined);
     });
 
-    await screen.findByText(/NETWORK_ERROR/);
-    expect(screen.queryByText(/OFFLINE/)).toBeNull();
+    const notifications = await findNotifications();
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]?.textContent).toContain("Error code: NETWORK_ERROR");
   });
 
   it("notifies an error that isn't a ResultError as an unexpected error", async () => {
@@ -69,6 +89,7 @@ describe("createQueryClient", () => {
 
     await act(() => observer.mutate().catch(() => undefined));
 
-    await screen.findByText(/UNEXPECTED_ERROR/);
+    const notifications = await findNotifications();
+    expect(notifications[0]?.textContent).toContain("Error code: UNEXPECTED_ERROR");
   });
 });

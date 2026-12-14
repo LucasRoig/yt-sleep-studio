@@ -1,5 +1,7 @@
 import type { ResultAsync } from "neverthrow";
 import type { Project } from "#src/projects/project";
+import type { parseProjectFile } from "#src/projects/project-file";
+import type { ExtractErr } from "#src/results/merge-result";
 
 /**
  * The storage module's contract: the only way the app reads Projects from the data repo. Callers
@@ -12,6 +14,7 @@ export type Storage = {
   loadLibrary: () => ResultAsync<
     Library,
     | { kind: "TOKEN_REJECTED"; cause?: unknown }
+    | { kind: "REPO_NOT_FOUND"; cause?: unknown }
     | { kind: "RATE_LIMITED"; cause?: unknown }
     | { kind: "NETWORK_ERROR"; cause?: unknown }
     | { kind: "UNEXPECTED_ERROR"; cause?: unknown }
@@ -22,9 +25,9 @@ export type Storage = {
   ) => ResultAsync<
     { project: Project; version: string },
     | { kind: "PROJECT_NOT_FOUND"; cause?: unknown }
-    | { kind: "PROJECT_FILE_INVALID"; cause?: unknown }
-    | { kind: "PROJECT_FILE_FROM_NEWER_APP"; cause?: unknown }
+    | ProjectFileError
     | { kind: "TOKEN_REJECTED"; cause?: unknown }
+    | { kind: "REPO_NOT_FOUND"; cause?: unknown }
     | { kind: "RATE_LIMITED"; cause?: unknown }
     | { kind: "NETWORK_ERROR"; cause?: unknown }
     | { kind: "UNEXPECTED_ERROR"; cause?: unknown }
@@ -36,8 +39,12 @@ export type Library = {
   projects: Project[];
   unreadableFiles: {
     projectId: string;
-    error:
-      | { kind: "PROJECT_FILE_INVALID"; cause?: unknown }
-      | { kind: "PROJECT_FILE_FROM_NEWER_APP"; cause?: unknown };
+    error: ProjectFileError;
   }[];
+};
+
+/** Why a Project file doesn't parse: the kinds the Project file module returns. */
+type ProjectFileError = {
+  kind: ExtractErr<ReturnType<typeof parseProjectFile>>["kind"];
+  cause?: unknown;
 };

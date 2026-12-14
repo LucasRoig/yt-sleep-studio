@@ -76,8 +76,9 @@ export function createFakeStorage(files: Record<string, unknown> = SAMPLE_PROJEC
   const failures: { [F in keyof Storage]?: ErrorOf<F> } = {};
 
   const storage: Storage = {
-    loadLibrary: () => later(failure(failures.loadLibrary) ?? loadLibrary()),
-    loadProject: (projectId) => later(failure(failures.loadProject) ?? loadProject(projectId)),
+    loadLibrary: () => asResultAsync(failure(failures.loadLibrary) ?? loadLibrary()),
+    loadProject: (projectId) =>
+      asResultAsync(failure(failures.loadProject) ?? loadProject(projectId)),
   };
   return {
     ...storage,
@@ -93,5 +94,5 @@ const failure = <E extends { kind: string; cause?: unknown }>(error: E | undefin
   error === undefined ? undefined : errorWithCause(error.kind as E["kind"], error.cause);
 
 /** A Result the fake already has, returned as the contract's `ResultAsync`. */
-const later = <R extends Result<unknown, unknown>>(result: R) =>
+const asResultAsync = <R extends Result<unknown, unknown>>(result: R) =>
   new ResultAsync(Promise.resolve(asResult(result)));
