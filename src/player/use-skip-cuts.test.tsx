@@ -4,8 +4,6 @@ import type { Edit } from "#src/edits/edit";
 import { useSkipCuts } from "#src/player/use-skip-cuts";
 import { createFakeYouTube } from "#src/youtube/youtube.fake";
 
-const cut = (startMs: number, endMs: number): Edit => ({ kind: "cut", startMs, endMs });
-
 /** Mounts a fake Embedded player 10 minutes long, and follows it with `edits`. */
 async function follow(edits: Edit[]) {
   const youtube = createFakeYouTube();
@@ -17,7 +15,9 @@ async function follow(edits: Edit[]) {
     throw new Error("The player wasn't mounted.");
   }
   player.setDurationMs(600_000);
-  const hook = renderHook(() => useSkipCuts(handle, edits));
+  const hook = renderHook((props) => useSkipCuts(handle, props.edits), {
+    initialProps: { edits },
+  });
   return { player, handle, hook };
 }
 
@@ -30,14 +30,14 @@ afterEach(() => {
 
 describe("useSkipCuts", () => {
   it("cues past a Cut at the start before the user presses play", async () => {
-    const { player, handle } = await follow([cut(0, 42_000)]);
+    const { player, handle } = await follow([{ kind: "cut", startMs: 0, endMs: 42_000 }]);
 
     expect(player.seeks()).toEqual([42_000]);
     expect(handle.getCurrentTimeMs()).toBe(42_000);
   });
 
   it("does nothing while the time is outside every Cut", async () => {
-    const { player } = await follow([cut(60_000, 70_000)]);
+    const { player } = await follow([{ kind: "cut", startMs: 60_000, endMs: 70_000 }]);
 
     player.play();
     vi.advanceTimersByTime(30_000);
@@ -46,7 +46,7 @@ describe("useSkipCuts", () => {
   });
 
   it("skips a Cut as playback reaches it, right on its start", async () => {
-    const { player, handle } = await follow([cut(10_100, 20_000)]);
+    const { player, handle } = await follow([{ kind: "cut", startMs: 10_100, endMs: 20_000 }]);
 
     player.play();
     // Polling every 250 ms alone would only notice at 10 250 ms.
@@ -57,7 +57,10 @@ describe("useSkipCuts", () => {
   });
 
   it("skips every Cut playback reaches", async () => {
-    const { player } = await follow([cut(10_000, 20_000), cut(30_000, 40_000)]);
+    const { player } = await follow([
+      { kind: "cut", startMs: 10_000, endMs: 20_000 },
+      { kind: "cut", startMs: 30_000, endMs: 40_000 },
+    ]);
 
     player.play();
     vi.advanceTimersByTime(25_000);
@@ -66,7 +69,10 @@ describe("useSkipCuts", () => {
   });
 
   it("skips touching Cuts in one seek", async () => {
-    const { player } = await follow([cut(10_000, 20_000), cut(20_000, 30_000)]);
+    const { player } = await follow([
+      { kind: "cut", startMs: 10_000, endMs: 20_000 },
+      { kind: "cut", startMs: 20_000, endMs: 30_000 },
+    ]);
 
     player.play();
     vi.advanceTimersByTime(15_000);
@@ -75,7 +81,7 @@ describe("useSkipCuts", () => {
   });
 
   it("skips a Cut the user scrubs into while playing", async () => {
-    const { player } = await follow([cut(300_000, 360_000)]);
+    const { player } = await follow([{ kind: "cut", startMs: 300_000, endMs: 360_000 }]);
     player.play();
 
     player.setCurrentTimeMs(310_000);
@@ -85,7 +91,7 @@ describe("useSkipCuts", () => {
   });
 
   it("doesn't follow a paused player, and checks as soon as it plays again", async () => {
-    const { player } = await follow([cut(300_000, 360_000)]);
+    const { player } = await follow([{ kind: "cut", startMs: 300_000, endMs: 360_000 }]);
     player.play();
     player.pause();
 
@@ -98,7 +104,7 @@ describe("useSkipCuts", () => {
   });
 
   it("seeks to the end of the video for a Cut that runs past it", async () => {
-    const { player } = await follow([cut(590_000, 700_000)]);
+    const { player } = await follow([{ kind: "cut", startMs: 590_000, endMs: 700_000 }]);
     player.setCurrentTimeMs(589_000);
 
     player.play();
@@ -107,8 +113,30 @@ describe("useSkipCuts", () => {
     expect(player.seeks()).toEqual([600_000]);
   });
 
+  it("seeks to the end only once, even if YouTube lands a little short of it", async () => {
+    const { player } = await follow([{ kind: "cut", startMs: 590_000, endMs: 700_000 }]);
+    player.setCurrentTimeMs(589_000);
+    player.play();
+    vi.advanceTimersByTime(1_000);
+
+    player.setCurrentTimeMs(599_990);
+    vi.advanceTimersByTime(1_000);
+
+    expect(player.seeks()).toEqual([600_000]);
+  });
+
+  it("keeps skipping, with the new Edits, when the Edits change during playback", async () => {
+    const { player, hook } = await follow([{ kind: "cut", startMs: 10_000, endMs: 20_000 }]);
+    player.play();
+
+    hook.rerender({ edits: [{ kind: "cut", startMs: 5_000, endMs: 8_000 }] });
+    vi.advanceTimersByTime(6_000);
+
+    expect(player.seeks()).toEqual([8_000]);
+  });
+
   it("stops following once the video has ended", async () => {
-    const { player } = await follow([cut(300_000, 360_000)]);
+    const { player } = await follow([{ kind: "cut", startMs: 300_000, endMs: 360_000 }]);
     player.play();
     player.end();
 
@@ -119,7 +147,7 @@ describe("useSkipCuts", () => {
   });
 
   it("stops following when unmounted", async () => {
-    const { player, hook } = await follow([cut(10_000, 20_000)]);
+    const { player, hook } = await follow([{ kind: "cut", startMs: 10_000, endMs: 20_000 }]);
     player.play();
 
     hook.unmount();
@@ -129,7 +157,7 @@ describe("useSkipCuts", () => {
   });
 
   it("follows nothing while there is no player", () => {
-    renderHook(() => useSkipCuts(undefined, [cut(0, 42_000)]));
+    renderHook(() => useSkipCuts(undefined, [{ kind: "cut", startMs: 0, endMs: 42_000 }]));
 
     expect(vi.getTimerCount()).toBe(0);
   });
