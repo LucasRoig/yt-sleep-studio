@@ -2,3 +2,6 @@
 
 /** The Library, the app's home. */
 export const libraryUrl = () => "/";
+
+/** The Player for one Project. */
+export const playUrl = (projectId: string) => `/play/${encodeURIComponent(projectId)}`;

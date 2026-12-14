@@ -305,11 +305,12 @@ The entry point does these steps, in this order:
 2. Configure logging.
 3. Read the device's token.
 4. Build the storage module and the YouTube module.
-5. Render the app.
+5. Build the QueryClient (`createQueryClient()`), then the router (`createRouter(queryClient, storage)`), so loaders reach both.
+6. Render the app, passing them to `AppRoot` as props.
 
 There is no shutdown step.
 
-**Why:** each step depends on the ones before it. For example, logging exists before anything can fail.
+**Why:** each step depends on the ones before it. For example, logging exists before anything can fail. The QueryClient and the router are built outside React because, under `StrictMode`, a `useState` initializer runs twice in dev, and a discarded router stays initialized with a history listener.
 
 **Enforcement:** review only. (Convention id: universal.local-run.boot-and-shutdown, adapted: a single-page app has no shutdown.)
 
