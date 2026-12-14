@@ -1,15 +1,17 @@
-import type { GitHubConnection } from "./github-storage";
+import { CONNECTION_KEY, type GitHubConnection } from "./github-storage";
 
 /**
  * An in-memory stand-in for the parts of GitHub's REST API the storage module calls: the repo
  * check, the `projects/` listing and file reads. Its `fetch` is handed to the storage module in
- * place of the browser's, so ky runs for real. Build a fresh one per test.
+ * place of the browser's, so ky runs for real. Its `localStorage` stands in for this device's,
+ * holding the connection to the fake unless `connected` is false. Build a fresh one per test.
  */
 export function createGitHubFake({
   token = "test-token",
   owner = "owner",
   name = "data-repo",
-}: Partial<GitHubConnection> = {}) {
+  connected = true,
+}: Partial<GitHubConnection> & { connected?: boolean } = {}) {
   /** File contents keyed by path in the data repo, such as `projects/<project-id>.json`. */
   const files = new Map<string, { text: string; sha: string }>();
   /** Scripted failures keyed by request path, such as `/repos/owner/data-repo/contents/projects`. */
@@ -69,8 +71,14 @@ export function createGitHubFake({
     );
   }
 
+  const localStorage = createLocalStorageFake();
+  if (connected) {
+    localStorage.setItem(CONNECTION_KEY, JSON.stringify({ token, owner, name }));
+  }
+
   return {
     fetch,
+    localStorage,
     connection: { token, owner, name },
     /** Puts a file in the data repo: an object is written as JSON, a string as is. */
     seedFile(path: string, content: unknown) {
@@ -86,6 +94,20 @@ export function createGitHubFake({
     /** Makes every later request fail as the browser's `fetch` does when offline. */
     goOffline() {
       offline = true;
+    },
+  };
+}
+
+/** The browser's local storage, in memory. */
+function createLocalStorageFake() {
+  const items = new Map<string, string>();
+  return {
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      items.set(key, value);
+    },
+    removeItem: (key: string) => {
+      items.delete(key);
     },
   };
 }

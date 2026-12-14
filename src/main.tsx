@@ -29,9 +29,8 @@ getLogger(["app", "startup"]).info("Starting with storage {storage}.", {
   storage: config.storage,
 });
 
-// 3. The device's token: read once "connect this device" exists.
-
-// 4. The storage module. There is no YouTube module yet.
+// 3 and 4. The storage module, which reads the device's connection from local storage when built.
+// There is no YouTube module yet.
 const storage = await match(config.storage)
   .with("fake", async () => {
     // Vite inlines this variable at build time, so in a build without the fake the import below is
@@ -41,8 +40,7 @@ const storage = await match(config.storage)
     }
     return (await import("#src/storage/storage.fake")).createFakeStorage();
   })
-  // Until "connect this device" reads the connection in step 3, every read answers "token rejected".
-  .with("github", () => createGitHubStorage({ connection: undefined }))
+  .with("github", () => createGitHubStorage())
   .exhaustive();
 
 // 5. The QueryClient and the router, once, outside React: loaders reach both through the router.

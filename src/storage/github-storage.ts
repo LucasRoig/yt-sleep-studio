@@ -1,3 +1,4 @@
+import { getLogger } from "@logtape/logtape";
 import ky, { isHTTPError, isNetworkError, isTimeoutError, type Options } from "ky";
 import { ok, Result, ResultAsync } from "neverthrow";
 import { match, P } from "ts-pattern";
@@ -8,36 +9,33 @@ import { asResult } from "#src/results/merge-result";
 import { simpleError } from "#src/results/simple-error";
 import type { Library, Storage } from "./storage";
 
+const logger = getLogger(["app", "storage"]);
+
 /** What a device needs to reach its data repo: the token, and the repo as `owner/name`. */
 export type GitHubConnection = { token: string; owner: string; name: string };
 
+/** The local storage key that holds this device's connection, as JSON. */
+export const CONNECTION_KEY = "yt-sleep-studio.connection";
+
+/** The part of the browser's local storage the module uses. */
+type LocalStorage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
+
 /**
- * The storage module on a GitHub data repo, through GitHub's REST API. Without a connection, every
- * read answers "token rejected", which asks the user to connect this device.
+ * The storage module on a GitHub data repo, through GitHub's REST API. It reads this device's
+ * connection from local storage once, when built. Without a connection, every read answers "token
+ * rejected", which asks the user to connect this device.
  *
- * `fetch` replaces the browser's, for tests against the in-memory GitHub fake.
+ * `localStorage` and `fetch` replace the browser's, for tests against the in-memory GitHub fake.
  */
 export function createGitHubStorage({
-  connection,
+  localStorage = globalThis.localStorage,
   fetch,
 }: {
-  connection: GitHubConnection | undefined;
+  localStorage?: LocalStorage;
   fetch?: Options["fetch"];
-}) {
-  const api =
-    connection === undefined
-      ? undefined
-      : ky.create({
-          baseUrl: `https://api.github.com/repos/${encodeURIComponent(connection.owner)}/${encodeURIComponent(connection.name)}/`,
-          // The browser's HTTP cache could hide a write that just happened.
-          cache: "no-store",
-          headers: {
-            accept: "application/vnd.github+json",
-            authorization: `Bearer ${connection.token}`,
-            "x-github-api-version": "2022-11-28",
-          },
-          fetch,
-        });
+} = {}) {
+  let connection = readConnection(localStorage);
+  let api = connection === undefined ? undefined : createClient(connection, fetch);
 
   /** One GET, its response checked against `schema`. Reads keep ky's default retries. */
   async function get<T>(path: string, schema: z.ZodType<T>) {
@@ -49,6 +47,37 @@ export function createGitHubStorage({
       return requestFailure(response.error);
     }
     return ok(response.value);
+  }
+
+  async function connect(candidate: GitHubConnection) {
+    const client = createClient(candidate, fetch);
+    // Reading the repo itself checks both the token and the repo in one call.
+    const repo = await ResultAsync.fromPromise(client.get(repoUrl(candidate)), (cause) => cause);
+    if (repo.isErr()) {
+      const failure = requestFailure(repo.error);
+      if (failure.error.kind === "NOT_FOUND") {
+        // GitHub also answers 404 when the token can't reach the repo.
+        return errorWithCause("REPO_NOT_FOUND", failure.error.cause);
+      }
+      return errorWithCause(failure.error.kind, failure.error.cause);
+    }
+    const stored = storeConnection(localStorage, candidate);
+    if (stored.isErr()) {
+      return errorWithCause("UNEXPECTED_ERROR", stored.error);
+    }
+    connection = candidate;
+    api = client;
+    return ok(undefined);
+  }
+
+  function disconnect() {
+    connection = undefined;
+    api = undefined;
+    const removed = removeConnection(localStorage);
+    if (removed.isErr()) {
+      // Nothing can be stored either, so the next start finds no connection.
+      logger.warn("Couldn't clear the connection from local storage.", { error: removed.error });
+    }
   }
 
   async function readProjectFile(projectId: string) {
@@ -112,11 +141,65 @@ export function createGitHubStorage({
   }
 
   const storage: Storage = {
+    connect: (candidate) => new ResultAsync(connect(candidate).then(asResult)),
+    connectedRepo: () =>
+      connection === undefined ? undefined : { owner: connection.owner, name: connection.name },
+    disconnect,
     loadLibrary: () => new ResultAsync(loadLibrary().then(asResult)),
     loadProject: (projectId) => new ResultAsync(readProjectFile(projectId).then(asResult)),
   };
   return storage;
 }
+
+/** The data repo's URL in GitHub's API. */
+const repoUrl = ({ owner, name }: GitHubConnection) =>
+  `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
+
+/** A ky instance on the data repo's API URL, authenticated with the connection's token. */
+const createClient = (connection: GitHubConnection, fetch: Options["fetch"]) =>
+  ky.create({
+    baseUrl: `${repoUrl(connection)}/`,
+    // The browser's HTTP cache could hide a write that just happened.
+    cache: "no-store",
+    headers: {
+      accept: "application/vnd.github+json",
+      authorization: `Bearer ${connection.token}`,
+      "x-github-api-version": "2022-11-28",
+    },
+    fetch,
+  });
+
+const connectionSchema = z.object({ token: z.string(), owner: z.string(), name: z.string() });
+
+/** This device's connection, or `undefined` when none is stored or it can't be read. */
+function readConnection(localStorage: LocalStorage) {
+  const stored = Result.fromThrowable(
+    () => {
+      const raw = localStorage.getItem(CONNECTION_KEY);
+      return raw === null ? undefined : connectionSchema.parse(JSON.parse(raw));
+    },
+    (cause) => cause,
+  )();
+  if (stored.isErr()) {
+    logger.warn("Ignored the connection in local storage: it can't be read.", {
+      error: stored.error,
+    });
+    return undefined;
+  }
+  return stored.value;
+}
+
+const storeConnection = (localStorage: LocalStorage, connection: GitHubConnection) =>
+  Result.fromThrowable(
+    () => localStorage.setItem(CONNECTION_KEY, JSON.stringify(connection)),
+    (cause) => cause,
+  )();
+
+const removeConnection = (localStorage: LocalStorage) =>
+  Result.fromThrowable(
+    () => localStorage.removeItem(CONNECTION_KEY),
+    (cause) => cause,
+  )();
 
 /** The error value for a request ky rejected. `NOT_FOUND` is for the caller to name. */
 function requestFailure(cause: unknown) {

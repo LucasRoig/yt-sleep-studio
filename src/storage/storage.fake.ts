@@ -3,7 +3,7 @@ import { parseProjectFile } from "#src/projects/project-file";
 import { errorWithCause } from "#src/results/error-with-cause";
 import { asResult, type ExtractErr } from "#src/results/merge-result";
 import { simpleError } from "#src/results/simple-error";
-import type { Library, Storage } from "./storage";
+import type { DataRepo, Library, Storage } from "./storage";
 
 /** The Project files `pnpm dev` starts with, keyed by Project id. */
 export const SAMPLE_PROJECT_FILES: Record<string, unknown> = {
@@ -38,9 +38,16 @@ type ErrorOf<F extends keyof Storage> = ExtractErr<Awaited<ReturnType<Storage[F]
 
 /**
  * The storage module in memory, for tests and `pnpm dev`. It is seeded with raw Project files keyed
- * by Project id, so a test can seed a file that doesn't parse. `failWith` scripts a failure.
+ * by Project id, so a test can seed a file that doesn't parse. It starts connected to a sample data
+ * repo unless `connected` is false, and accepts any token. `failWith` scripts a failure.
  */
-export function createFakeStorage(files: Record<string, unknown> = SAMPLE_PROJECT_FILES) {
+export function createFakeStorage(
+  files: Record<string, unknown> = SAMPLE_PROJECT_FILES,
+  { connected = true }: { connected?: boolean } = {},
+) {
+  let repo: DataRepo | undefined = connected
+    ? { owner: "owner", name: "sample-data-repo" }
+    : undefined;
   const stored = new Map(
     Object.entries(files).map(([projectId, content]) => [
       projectId,
@@ -49,6 +56,10 @@ export function createFakeStorage(files: Record<string, unknown> = SAMPLE_PROJEC
   );
 
   function loadLibrary() {
+    // The real module can't reach the data repo without a connection either.
+    if (repo === undefined) {
+      return simpleError("TOKEN_REJECTED");
+    }
     const library: Library = { projects: [], unreadableFiles: [] };
     for (const [projectId, file] of stored) {
       const project = parseProjectFile(file.content);
@@ -62,6 +73,9 @@ export function createFakeStorage(files: Record<string, unknown> = SAMPLE_PROJEC
   }
 
   function loadProject(projectId: string) {
+    if (repo === undefined) {
+      return simpleError("TOKEN_REJECTED");
+    }
     const file = stored.get(projectId);
     if (file === undefined) {
       return simpleError("PROJECT_NOT_FOUND");
@@ -76,6 +90,17 @@ export function createFakeStorage(files: Record<string, unknown> = SAMPLE_PROJEC
   const failures: { [F in keyof Storage]?: ErrorOf<F> } = {};
 
   const storage: Storage = {
+    connect: ({ owner, name }) => {
+      const failed = failure(failures.connect);
+      if (failed === undefined) {
+        repo = { owner, name };
+      }
+      return asResultAsync(failed ?? ok(undefined));
+    },
+    connectedRepo: () => repo,
+    disconnect: () => {
+      repo = undefined;
+    },
     loadLibrary: () => asResultAsync(failure(failures.loadLibrary) ?? loadLibrary()),
     loadProject: (projectId) =>
       asResultAsync(failure(failures.loadProject) ?? loadProject(projectId)),
