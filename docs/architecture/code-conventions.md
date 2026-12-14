@@ -161,7 +161,7 @@ Foreseeable failures are values, returned with neverthrow. See [ADR 0002](../adr
 
 **Why:** a bare `err({ kind: "X" })` widens `kind` to `string`. The helpers keep kinds as literals.
 
-**Enforcement:** the `errors-via-results` Biome plugin (see [Tooling](tooling.md#biome-plugins)). **Intent:** `results/` is created by the scaffold, from the reference code listed in [Reference code](reference-code.md). (Convention id: errors.neverthrow.build-with-helpers, adapted: a `results/` module, since there is no `utils/` folder.)
+**Enforcement:** the `errors-via-results` Biome plugin (see [Tooling](tooling.md#biome-plugins)). The helpers are [`simple-error.ts`](../../src/results/simple-error.ts) and [`error-with-cause.ts`](../../src/results/error-with-cause.ts), and the merge types are in [`merge-result.ts`](../../src/results/merge-result.ts). (Convention id: errors.neverthrow.build-with-helpers, adapted: a `results/` module, since there is no `utils/` folder.)
 
 ### Imperative style: return early on `isErr()`
 
