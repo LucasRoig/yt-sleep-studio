@@ -51,7 +51,7 @@ describe("parseProjectFile", () => {
   });
 
   it("returns 'file from a newer version of the app' for a higher formatVersion", () => {
-    const result = parseProjectFile({ ...v1File, formatVersion: 2, edits: "anything" });
+    const result = parseProjectFile({ ...v1File, formatVersion: 1000, edits: "anything" });
 
     expect(result._unsafeUnwrapErr().kind).toBe("PROJECT_FILE_FROM_NEWER_APP");
   });
