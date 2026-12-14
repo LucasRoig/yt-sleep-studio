@@ -136,15 +136,35 @@ describe("the fake Embedded player", () => {
     expect(handle.getCurrentTimeMs()).toBe(31_000);
   });
 
-  it("reads 0 and ignores seeks once destroyed", async () => {
+  it("starts at full volume, and holds what the app sets", async () => {
+    const { handle, player } = await mount();
+    expect(handle.getVolume()).toBe(100);
+
+    handle.setVolume(40);
+
+    expect(handle.getVolume()).toBe(40);
+    expect(player.volume()).toBe(40);
+  });
+
+  it("lets the user move the volume slider", async () => {
+    const { handle, player } = await mount();
+
+    player.setUserVolume(70);
+
+    expect(handle.getVolume()).toBe(70);
+  });
+
+  it("reads 0 and ignores seeks and volumes once destroyed", async () => {
     const { youtube, handle, player } = await mount();
     player.setCurrentTimeMs(12_000);
 
     handle.destroy();
     handle.seekToMs(30_000);
+    handle.setVolume(40);
 
     expect(handle.getCurrentTimeMs()).toBe(0);
     expect(player.seeks()).toEqual([]);
+    expect(player.volume()).toBe(100);
     expect(youtube.playerOf("dQw4w9WgXcQ")).toBeUndefined();
   });
 });

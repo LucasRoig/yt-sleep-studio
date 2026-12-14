@@ -9,8 +9,8 @@ import { EmbeddedPlayer } from "./embedded-player";
 
 /**
  * The Player: the Project's Title and its Source video in the Embedded player, with a way back to
- * the Library. It skips the Project's Cuts without a word about them. Volume changes are not applied
- * yet.
+ * the Library. It applies the Project's Edits without a word about them: it skips the Cuts and plays
+ * the Volume changes at their level, Fades included.
  */
 export function PlayProjectPage({ projectId }: { projectId: string }) {
   const {

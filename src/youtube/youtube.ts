@@ -4,8 +4,8 @@ import type { ResultAsync } from "neverthrow";
  * The YouTube module's contract: the only way the app reaches YouTube. Callers pass video ids and
  * get back domain values or error values.
  *
- * It looks videos up and mounts the Embedded player, which it then reads and moves through a
- * handle. Setting the volume comes with Volume changes.
+ * It looks videos up and mounts the Embedded player, which it then reads, moves and sets the volume
+ * of through a handle.
  */
 export type YouTube = {
   /**
@@ -41,7 +41,8 @@ export type EmbeddedPlayerState = "playing" | "paused" | "ended" | "buffering" |
 
 /**
  * A mounted Embedded player. Times are integer milliseconds of the Source video. After
- * `destroy()`, which removes the player, the other functions do nothing and the times read 0.
+ * `destroy()`, which removes the player, the other functions do nothing, and the times and the
+ * volume read 0.
  */
 export type EmbeddedPlayerHandle = {
   getCurrentTimeMs(): number;
@@ -52,6 +53,13 @@ export type EmbeddedPlayerHandle = {
    * cued at `ms`, and a paused one stays paused.
    */
   seekToMs(ms: number): void;
+  /**
+   * The volume of YouTube's own slider, from 0 to 100, whoever set it last: the user or the app. It
+   * ignores mute, which belongs to the user: the module never mutes, unmutes or reads mute.
+   */
+  getVolume(): number;
+  /** Sets YouTube's volume slider to `volume`, from 0 to 100. */
+  setVolume(volume: number): void;
   /** Calls `listener` on each change of state. Returns the function that stops it. */
   onStateChange(listener: (state: EmbeddedPlayerState) => void): () => void;
   destroy(): void;

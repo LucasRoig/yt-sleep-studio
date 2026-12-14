@@ -4,14 +4,14 @@ import type { Edit } from "#src/edits/edit";
 import type { ExtractErr } from "#src/results/merge-result";
 import { useYouTube } from "#src/services";
 import type { EmbeddedPlayerHandle, YouTube } from "#src/youtube/youtube";
-import { useSkipCuts } from "./use-skip-cuts";
+import { useApplyEdits } from "./use-apply-edits";
 
 const logger = getLogger(["app", "player"]);
 
 type MountFailure = ExtractErr<Awaited<ReturnType<YouTube["mountPlayer"]>>>;
 
 /**
- * The Embedded player for a Source video, full width at 16:9, skipping every Cut in `edits`. It is
+ * The Embedded player for a Source video, full width at 16:9, applying `edits`. It is
  * mounted when the component mounts and destroyed when it unmounts. If it can't be mounted, a
  * message with the error's code takes its place.
  */
@@ -21,7 +21,7 @@ export function EmbeddedPlayer({ videoId, edits }: { videoId: string; edits: Edi
   // The failure belongs to one video: another video gets a fresh try.
   const [failure, setFailure] = useState<{ videoId: string; kind: MountFailure["kind"] }>();
   const [player, setPlayer] = useState<EmbeddedPlayerHandle>();
-  useSkipCuts(player, edits);
+  useApplyEdits(player, edits);
 
   useEffect(() => {
     const container = containerRef.current;

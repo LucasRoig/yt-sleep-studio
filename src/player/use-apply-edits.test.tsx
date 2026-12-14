@@ -1,11 +1,14 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Edit } from "#src/edits/edit";
-import { useSkipCuts } from "#src/player/use-skip-cuts";
+import { useApplyEdits } from "#src/player/use-apply-edits";
 import { createFakeYouTube } from "#src/youtube/youtube.fake";
 
-/** Mounts a fake Embedded player 10 minutes long, and follows it with `edits`. */
-async function follow(edits: Edit[]) {
+/**
+ * Mounts a fake Embedded player 10 minutes long, with the user's volume at `userVolume`, and
+ * follows it with `edits`.
+ */
+async function follow(edits: Edit[], userVolume = 100) {
   const youtube = createFakeYouTube();
   const handle = (
     await youtube.mountPlayer(document.createElement("div"), "bn9F19Hi1Lk")
@@ -15,7 +18,8 @@ async function follow(edits: Edit[]) {
     throw new Error("The player wasn't mounted.");
   }
   player.setDurationMs(600_000);
-  const hook = renderHook((props) => useSkipCuts(handle, props.edits), {
+  player.setUserVolume(userVolume);
+  const hook = renderHook((props) => useApplyEdits(handle, props.edits), {
     initialProps: { edits },
   });
   return { player, handle, hook };
@@ -28,7 +32,116 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("useSkipCuts", () => {
+describe("useApplyEdits", () => {
+  describe("Volume changes", () => {
+    it("sets the level before the user presses play", async () => {
+      const { player } = await follow([
+        { kind: "volume-change", startMs: 0, endMs: 60_000, level: 0.4 },
+      ]);
+
+      expect(player.volume()).toBe(40);
+    });
+
+    it("sets the level relative to the user's volume, rounded", async () => {
+      const { player } = await follow(
+        [{ kind: "volume-change", startMs: 0, endMs: 60_000, level: 0.33 }],
+        80,
+      );
+
+      expect(player.volume()).toBe(26);
+    });
+
+    it("leaves the user's volume alone outside every Volume change", async () => {
+      const { player } = await follow(
+        [{ kind: "volume-change", startMs: 30_000, endMs: 60_000, level: 0.4 }],
+        80,
+      );
+
+      player.play();
+      vi.advanceTimersByTime(10_000);
+
+      expect(player.volume()).toBe(80);
+    });
+
+    it("sets the level as playback reaches a Volume change, right on its start", async () => {
+      const { player } = await follow([
+        { kind: "volume-change", startMs: 10_100, endMs: 20_000, level: 0.5 },
+      ]);
+
+      player.play();
+      vi.advanceTimersByTime(10_100);
+
+      expect(player.volume()).toBe(50);
+    });
+
+    it("gives the user's volume back when the Volume change ends", async () => {
+      const { player } = await follow(
+        [{ kind: "volume-change", startMs: 10_000, endMs: 20_000, level: 0.5 }],
+        80,
+      );
+
+      player.play();
+      vi.advanceTimersByTime(15_000);
+      expect(player.volume()).toBe(40);
+      vi.advanceTimersByTime(5_000);
+      expect(player.volume()).toBe(80);
+    });
+
+    it("moves through a Fade in poll steps", async () => {
+      const { player } = await follow([
+        { kind: "volume-change", startMs: 10_000, endMs: 30_000, level: 0.2, fadeMs: 4_000 },
+      ]);
+
+      player.play();
+      vi.advanceTimersByTime(12_000);
+      expect(player.volume()).toBe(60);
+      vi.advanceTimersByTime(1_000);
+      expect(player.volume()).toBe(40);
+      vi.advanceTimersByTime(1_000);
+      expect(player.volume()).toBe(20);
+    });
+
+    it("takes the slider's new value as the user's volume when they move it", async () => {
+      const { player } = await follow([
+        { kind: "volume-change", startMs: 0, endMs: 20_000, level: 0.5 },
+      ]);
+      player.play();
+
+      player.setUserVolume(60);
+      vi.advanceTimersByTime(250);
+      expect(player.volume()).toBe(30);
+      vi.advanceTimersByTime(20_000);
+      expect(player.volume()).toBe(60);
+    });
+
+    it("keeps a level of 0 when the user moves the slider, and remembers their volume", async () => {
+      const { player } = await follow([
+        { kind: "volume-change", startMs: 0, endMs: 20_000, level: 0 },
+      ]);
+      player.play();
+      expect(player.volume()).toBe(0);
+
+      player.setUserVolume(70);
+      vi.advanceTimersByTime(250);
+      expect(player.volume()).toBe(0);
+      vi.advanceTimersByTime(20_000);
+      expect(player.volume()).toBe(70);
+    });
+
+    it("sets the level where playback goes on after skipping a Cut", async () => {
+      const { player } = await follow([
+        { kind: "cut", startMs: 5_000, endMs: 15_000 },
+        { kind: "volume-change", startMs: 10_000, endMs: 20_000, level: 0.5 },
+      ]);
+
+      player.play();
+      vi.advanceTimersByTime(6_000);
+
+      expect(player.seeks()).toEqual([15_000]);
+      expect(player.volume()).toBe(50);
+    });
+  });
+
   it("cues past a Cut at the start before the user presses play", async () => {
     const { player, handle } = await follow([{ kind: "cut", startMs: 0, endMs: 42_000 }]);
 
@@ -157,7 +270,7 @@ describe("useSkipCuts", () => {
   });
 
   it("follows nothing while there is no player", () => {
-    renderHook(() => useSkipCuts(undefined, [{ kind: "cut", startMs: 0, endMs: 42_000 }]));
+    renderHook(() => useApplyEdits(undefined, [{ kind: "cut", startMs: 0, endMs: 42_000 }]));
 
     expect(vi.getTimerCount()).toBe(0);
   });
