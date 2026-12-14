@@ -1,12 +1,24 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+import { Link } from "react-router";
 import { projectQuery } from "#src/queries";
 import { useStorage } from "#src/services";
+import { buttonVariants } from "#src/ui-kit/button";
+import { libraryUrl } from "#src/urls";
 
-/** The Player, for now a placeholder that shows the Project's Title. */
+/** The Player, for now a placeholder that shows the Project's Title, with a way back to the Library. */
 export function PlayProjectPage({ projectId }: { projectId: string }) {
   const {
     data: { project },
   } = useSuspenseQuery(projectQuery(useStorage(), projectId));
 
-  return <h1 className="font-semibold text-2xl">{project.title}</h1>;
+  return (
+    <section className="flex flex-col items-start gap-4">
+      <Link to={libraryUrl()} className={buttonVariants({ variant: "ghost" })}>
+        <ArrowLeft />
+        Back to Library
+      </Link>
+      <h1 className="font-semibold text-2xl">{project.title}</h1>
+    </section>
+  );
 }
