@@ -116,9 +116,9 @@ function createFakeEmbeddedPlayer(onDestroy: () => void) {
       }
     },
     getVolume: () => (destroyed ? 0 : volume),
-    setVolume(level) {
+    setVolume(newVolume) {
       if (!destroyed) {
-        volume = level;
+        volume = newVolume;
       }
     },
     onStateChange(listener) {
@@ -148,8 +148,8 @@ function createFakeEmbeddedPlayer(onDestroy: () => void) {
       durationMs = ms;
     },
     /** The user moves YouTube's volume slider. */
-    setUserVolume: (level: number) => {
-      volume = level;
+    setUserVolume: (newVolume: number) => {
+      volume = newVolume;
     },
     /** The volume now, as last set by the app or the user. */
     volume: () => volume,

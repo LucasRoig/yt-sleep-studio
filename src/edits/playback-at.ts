@@ -58,7 +58,10 @@ function withRamps(change: VolumeChange) {
   };
 }
 
-/** The level at `timeMs`: the later Volume change in the list wins where they overlap. */
+/**
+ * The level at `timeMs`. Volume changes shouldn't overlap, but a hand-edited file may hold some:
+ * the later one in the list wins, so the Player never breaks.
+ */
 function levelAt(changes: ReturnType<typeof withRamps>[], timeMs: number) {
   const change = changes.findLast(({ startMs, endMs }) => startMs <= timeMs && timeMs < endMs);
   if (change === undefined) {
