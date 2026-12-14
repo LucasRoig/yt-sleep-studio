@@ -48,6 +48,10 @@ _Avoid_: Viewer
 The list of all Projects. The app's home, where the user opens a Project in the Player or creates a new one.
 _Avoid_: Catalog, collection
 
+**Embedded player**:
+YouTube's own player, embedded in the app, that plays a Source video. The Player and the Studio's previews play through it.
+_Avoid_: Player (that is the mode), video player, iframe
+
 **Original preview**:
 Playback in the Studio that ignores the Project's Edits.
 
