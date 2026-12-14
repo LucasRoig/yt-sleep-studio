@@ -237,7 +237,7 @@ The app has three external effects, and each one has exactly one module allowed 
 
 - Everything else calls the owning module.
 - The module speaks the domain. Callers pass a Project id, never a URL, a file path or a storage key. They get back domain values, or error values as described in [Errors](#errors).
-- Each module has a **contract**, a real implementation and a fake one: `storage/storage.ts` (the type and its error kinds), `storage/github-storage.ts` and `storage/storage.fake.ts`; `youtube/youtube.ts`, `youtube/youtube-player.ts` and `youtube/youtube.fake.ts`. Tests use the fake (see [Testing](testing.md)).
+- Each module has a **contract**, a real implementation and a fake one: `storage/storage.ts` (the type and its error kinds), `storage/github-storage.ts` and `storage/storage.fake.ts`; `youtube/youtube.ts`, `youtube/youtube-api.ts` and `youtube/youtube.fake.ts`. Tests use the fake (see [Testing](testing.md)).
 - Only `main.tsx` and `app-root.tsx` import a real implementation. `main.tsx` builds each module, and the app root provides it through the contexts of `services.tsx`. The UI reaches it with `useStorage()` or `useYouTube()`, and no code builds one at the call site.
 
 **Why:** retries, error conversion and the data repo's layout then live in one tested place, and tests swap one module.

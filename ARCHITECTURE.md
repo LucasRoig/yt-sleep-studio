@@ -26,7 +26,7 @@ Each layer gets its own doc under `docs/architecture/` once its stack is decided
  │ static single-page app, from GitHub Pages     │
  │   screens ── storage module ──────────────────┼──► GitHub REST API ──► private data repo (Projects)
  │      └────── YouTube module ──────────────────┼──► YouTube oEmbed (a video's title)
- │                                               │    and, later, the embedded player
+ │                                               │    and the IFrame Player API (the Embedded player)
  └──────────────────────────────────────────────┘
 ```
 
@@ -34,7 +34,7 @@ Each layer gets its own doc under `docs/architecture/` once its stack is decided
 - **Projects live in a private GitHub repo, the data repo.** Only the storage module calls GitHub's API. ([ADR 0001](docs/adr/0001-static-site-with-projects-in-a-private-github-repo.md))
 - **A token is the only access control.** Each device holds a fine-grained token limited to the data repo, kept in local storage with the data repo's owner and name, both entered at runtime. Without them, the app shows nothing. ([ADR 0001](docs/adr/0001-static-site-with-projects-in-a-private-github-repo.md))
 - **Each Project is one JSON file,** `projects/<project-id>.json`, upgraded from older formats when read. See [Storage](docs/architecture/storage.md). ([ADR 0003](docs/adr/0003-one-json-file-per-project-upgraded-when-read.md))
-- **YouTube is reached only through the YouTube module.** It looks a video's title up through YouTube's oEmbed endpoint, which needs no API key and answers any origin. The embedded player will live in the same module.
+- **YouTube is reached only through the YouTube module.** It looks a video's title up through YouTube's oEmbed endpoint, which needs no API key and answers any origin. It also mounts the Embedded player, through YouTube's IFrame Player API, loaded on first use.
 - **Hash routing.** URLs look like `#/play/<project-id>`. ([ADR 0001](docs/adr/0001-static-site-with-projects-in-a-private-github-repo.md))
 - **One user, no offline mode, no AI.**
 - **Edit rules are pure functions,** independent of the UI, the player and storage. See [Testing](docs/architecture/testing.md).
@@ -69,7 +69,7 @@ src/
   edits/              Edit types and the pure Edit rules
   projects/           Project types and the Project file module
   storage/            the storage module, its fake, the in-memory GitHub fake
-  youtube/            the YouTube module (video lookup through oEmbed, later the player) and its fake
+  youtube/            the YouTube module (video lookup through oEmbed, the Embedded player) and its fake
   results/            neverthrow helpers
 ```
 
@@ -101,7 +101,7 @@ youtube/ → results/
 | `ui-kit/` | npm packages, its own files | anything else in `src/`, TanStack Query |
 | `library/`, `studio/`, `player/`, `shell/` | the folders above, another mode's non-page files, root files except the ones below | route files, `.page` files of another folder, `router.tsx`, `app-root.tsx`, `main.tsx`, the real storage and YouTube implementations; from `react-router`, anything but `Link`, `NavLink`, `useNavigate` |
 
-- Only `main.tsx` and `app-root.tsx` import the real implementations of the effect modules (`storage/github-storage.ts`, `youtube/youtube-player.ts`). Everything else uses the contracts and the hooks in `services.tsx`.
+- Only `main.tsx` and `app-root.tsx` import the real implementations of the effect modules (`storage/github-storage.ts`, `youtube/youtube-api.ts`). Everything else uses the contracts and the hooks in `services.tsx`.
 - Only route files import `.page` files. Nothing imports `main.tsx`.
 - Normal code never imports `.fake` or `.test-support` files.
 
@@ -173,5 +173,5 @@ Decisions taken provisionally, each with the trigger that reopens it. Trials are
 - **No React Compiler.** Trigger: re-renders become a real performance problem in the Studio's timeline.
 - **CI runs only on `main`, not on pull requests.** Trigger: a broken `main` that the local done commands missed. Then add a `pull_request` trigger to the `checks` job.
 - **No Dependabot for the GitHub Actions.** They are pinned to major tags. Trigger: a workflow breaks or warns because an action's major version is deprecated. Then add Dependabot for `github-actions`.
-- **No end-to-end tests.** Vitest covers the Edit rules, the components and the storage module. Nothing yet checks the built app in a real browser. Trigger: a bug ships that only the built app shows (the base path, routing, the bundle), or the YouTube module is real and playback needs checking in a browser. Then reconsider Playwright. (Convention ids: universal.testing.e2e-only-for-seams, universal.testing.e2e-isolated-run and the testing.playwright entries, rejected for now.)
+- **No end-to-end tests.** Vitest covers the Edit rules, the components and the storage module. Nothing yet checks the built app in a real browser. Trigger: a bug ships that only the built app shows (the base path, routing, the bundle), or the YouTube module is real and playback needs checking in a browser. Then reconsider Playwright. (Convention ids: universal.testing.e2e-only-for-seams, universal.testing.e2e-isolated-run and the testing.playwright entries, rejected for now.) The second trigger came up with the Embedded player (issue 36): Playwright was deferred again, and playback is checked by hand in the dev server's browser preview.
 - **The Library reads every Project file, one call each.** Trigger: the Library feels slow to load, or holds about 50 Projects. Then fetch all the files in one GitHub GraphQL query.

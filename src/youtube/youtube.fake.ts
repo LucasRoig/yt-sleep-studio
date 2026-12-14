@@ -9,7 +9,9 @@ type ErrorOf<F extends keyof YouTube> = ExtractErr<Awaited<ReturnType<YouTube[F]
 
 /**
  * The YouTube module in memory, for tests. It holds the titles of the videos it knows, keyed by
- * video id: any other video is unavailable. `failWith` scripts a failure.
+ * video id: any other video is unavailable. `mountPlayer` appends a placeholder standing for the
+ * Embedded player, and `mountedPlayers()` lists the videos of the players not yet destroyed.
+ * `failWith` scripts a failure.
  */
 export function createFakeYouTube(videos: Record<string, string> = {}) {
   function lookUpVideo(videoId: string) {
@@ -20,13 +22,38 @@ export function createFakeYouTube(videos: Record<string, string> = {}) {
     return ok({ title });
   }
 
+  const mounted: string[] = [];
+
+  function mountPlayer(element: HTMLElement, videoId: string) {
+    const placeholder = element.ownerDocument.createElement("div");
+    placeholder.setAttribute("role", "region");
+    placeholder.setAttribute("aria-label", "Embedded player");
+    placeholder.dataset.videoId = videoId;
+    element.append(placeholder);
+    mounted.push(videoId);
+    let destroyed = false;
+    return ok({
+      destroy() {
+        if (!destroyed) {
+          destroyed = true;
+          placeholder.remove();
+          mounted.splice(mounted.indexOf(videoId), 1);
+        }
+      },
+    });
+  }
+
   const failures: { [F in keyof YouTube]?: ErrorOf<F> } = {};
 
   const youtube: YouTube = {
     lookUpVideo: (videoId) => asResultAsync(failure(failures.lookUpVideo) ?? lookUpVideo(videoId)),
+    mountPlayer: (element, videoId) =>
+      asResultAsync(failure(failures.mountPlayer) ?? mountPlayer(element, videoId)),
   };
   return {
     ...youtube,
+    /** The video ids of the players mounted and not yet destroyed, in mounting order. */
+    mountedPlayers: () => [...mounted],
     /** Makes every later call of `functionName` return `error`, until `failWith` is called again. */
     failWith<F extends keyof YouTube>(functionName: F, error: ErrorOf<F> | undefined) {
       Object.assign(failures, { [functionName]: error });

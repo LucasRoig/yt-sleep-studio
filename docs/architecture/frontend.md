@@ -152,6 +152,7 @@ declare module "@tanstack/react-query" {
 
 - The shell layout route's `errorElement` catches every page and loader failure under it. It logs the error and renders a panel with the error's `kind` inside the shell, so navigation stays usable.
 - A page defines its own error element only when a screen needs one.
+- A failure of one part of a page that the rest can do without is shown in that part's place, with its `kind`, and logged. The Player's Embedded player does this: if YouTube's player API can't load, a message takes the embed's place, while the Title and "Back to Library" stay. There is no retry button.
 - The root route's `errorElement` is the last resort: an unknown URL, or an error outside the shell.
 
 **Why:** a failed page never takes the whole app down with it, and there is one place that decides how a failure looks.
