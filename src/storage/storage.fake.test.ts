@@ -102,3 +102,37 @@ describe("disconnect", () => {
     expect((await storage.loadLibrary())._unsafeUnwrapErr().kind).toBe("TOKEN_REJECTED");
   });
 });
+
+describe("createProject", () => {
+  const newProject = { id: rainId, title: "Rain", videoId: "dQw4w9WgXcQ", edits: [] };
+
+  it("stores the new Project, which then reads back with the version returned", async () => {
+    const storage = createFakeStorage({});
+
+    const created = (await storage.createProject(newProject))._unsafeUnwrap();
+
+    expect((await storage.loadProject(rainId))._unsafeUnwrap()).toEqual({
+      project: newProject,
+      version: created.version,
+    });
+  });
+
+  it("refuses a Project that wouldn't parse back, and stores nothing", async () => {
+    const storage = createFakeStorage({});
+
+    const result = await storage.createProject({ ...newProject, title: "" });
+
+    expect(result._unsafeUnwrapErr().kind).toBe("PROJECT_INVALID");
+    expect((await storage.loadLibrary())._unsafeUnwrap().projects).toEqual([]);
+  });
+
+  it("stores nothing when the write is scripted to fail", async () => {
+    const storage = createFakeStorage({});
+    storage.failWith("createProject", { kind: "TOKEN_CANT_WRITE" });
+
+    const result = await storage.createProject(newProject);
+
+    expect(result._unsafeUnwrapErr().kind).toBe("TOKEN_CANT_WRITE");
+    expect((await storage.loadLibrary())._unsafeUnwrap().projects).toEqual([]);
+  });
+});

@@ -3,7 +3,8 @@ import ky, { isHTTPError, isNetworkError, isTimeoutError, type Options } from "k
 import { ok, Result, ResultAsync } from "neverthrow";
 import { match, P } from "ts-pattern";
 import { z } from "zod";
-import { parseProjectFile } from "#src/projects/project-file";
+import type { Project } from "#src/projects/project";
+import { parseProjectFile, serializeProjectFile } from "#src/projects/project-file";
 import { errorWithCause } from "#src/results/error-with-cause";
 import { asResult } from "#src/results/merge-result";
 import { simpleError } from "#src/results/simple-error";
@@ -49,6 +50,52 @@ export function createGitHubStorage({
     return ok(response.value);
   }
 
+  /**
+   * One PUT of a file through the Contents API, never retried: if GitHub committed it but the
+   * response was lost, a retry would get a false conflict. Returns the file's new sha.
+   */
+  async function put(path: string, body: { message: string; content: string; sha?: string }) {
+    if (api === undefined) {
+      return simpleError("TOKEN_REJECTED");
+    }
+    const response = await ResultAsync.fromPromise(
+      api.put(path, { json: body, retry: 0 }).json(writeSchema),
+      (cause) => cause,
+    );
+    if (response.isErr()) {
+      const failure = requestFailure(response.error);
+      // Not a rate limit: the token lacks the Contents write permission.
+      if (
+        failure.error.kind === "UNEXPECTED_ERROR" &&
+        isHTTPError(response.error) &&
+        response.error.response.status === 403
+      ) {
+        return errorWithCause("TOKEN_CANT_WRITE", response.error);
+      }
+      return failure;
+    }
+    return ok(response.value.content.sha);
+  }
+
+  async function createProject(project: Project) {
+    const text = serializeProjectFile(project);
+    if (text.isErr()) {
+      return text;
+    }
+    const sha = await put(projectPath(project.id), {
+      message: `Create "${project.title}" (${project.id})`,
+      content: encodeFileContent(text.value),
+    });
+    if (sha.isErr()) {
+      if (sha.error.kind === "NOT_FOUND") {
+        // A PUT answers 404 only when the repo itself can't be reached.
+        return errorWithCause("REPO_NOT_FOUND", sha.error.cause);
+      }
+      return errorWithCause(sha.error.kind, sha.error.cause);
+    }
+    return ok({ version: sha.value });
+  }
+
   async function connect(candidate: Connection) {
     const client = createClient(candidate, fetch);
     // Reading the repo itself checks both the token and the repo in one call.
@@ -81,7 +128,7 @@ export function createGitHubStorage({
   }
 
   async function readProjectFile(projectId: string) {
-    const file = await get(`contents/projects/${encodeURIComponent(projectId)}.json`, fileSchema);
+    const file = await get(projectPath(projectId), fileSchema);
     if (file.isErr()) {
       if (file.error.kind === "NOT_FOUND") {
         return errorWithCause("PROJECT_NOT_FOUND", file.error.cause);
@@ -142,6 +189,7 @@ export function createGitHubStorage({
 
   const storage: Storage = {
     connect: (candidate) => new ResultAsync(connect(candidate).then(asResult)),
+    createProject: (project) => new ResultAsync(createProject(project).then(asResult)),
     connectedRepo: () =>
       connection === undefined ? undefined : { owner: connection.owner, name: connection.name },
     disconnect,
@@ -150,6 +198,10 @@ export function createGitHubStorage({
   };
   return storage;
 }
+
+/** A Project file's path in the Contents API, from the data repo's URL. */
+const projectPath = (projectId: string) =>
+  `contents/projects/${encodeURIComponent(projectId)}.json`;
 
 /** The data repo's URL in GitHub's API. */
 const repoUrl = ({ owner, name }: Connection) =>
@@ -237,6 +289,13 @@ const fileSchema = z.object({
   encoding: z.literal("base64"),
   content: z.string(),
 });
+
+/** The part of a write's response the module keeps: the file's new sha. */
+const writeSchema = z.object({ content: z.object({ sha: z.string() }) });
+
+/** A file's content for the Contents API: its UTF-8 bytes in base64. */
+const encodeFileContent = (text: string) =>
+  btoa(Array.from(new TextEncoder().encode(text), (byte) => String.fromCharCode(byte)).join(""));
 
 /** The file's content: base64 (GitHub wraps it in lines) decoded as UTF-8, then JSON. */
 const decodeFileContent = Result.fromThrowable(

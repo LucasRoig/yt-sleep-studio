@@ -8,6 +8,7 @@ import { configResult } from "#src/config";
 import { configureLogging } from "#src/logger";
 import { createRouter } from "#src/router";
 import { createGitHubStorage, readDeviceConnection } from "#src/storage/github-storage";
+import { createYouTubePlayer } from "#src/youtube/youtube-player";
 import "./styles.css";
 
 const rootElement = document.getElementById("root");
@@ -32,7 +33,8 @@ getLogger(["app", "startup"]).info("Starting with storage {storage}.", {
 // 3. The device's connection, kept in local storage. The fake storage module has its own.
 const connection = config.storage === "github" ? readDeviceConnection() : undefined;
 
-// 4. The storage module. There is no YouTube module yet.
+// 4. The storage module and the YouTube module. Looking a video up is harmless, so `pnpm dev` uses
+// the real YouTube module too.
 const storage = await match(config.storage)
   .with("fake", async () => {
     // Vite inlines this variable at build time, so in a build without the fake the import below is
@@ -44,6 +46,7 @@ const storage = await match(config.storage)
   })
   .with("github", () => createGitHubStorage({ connection }))
   .exhaustive();
+const youtube = createYouTubePlayer();
 
 // 5. The QueryClient and the router, once, outside React: loaders reach both through the router.
 const queryClient = createQueryClient();
@@ -52,6 +55,6 @@ const router = createRouter(queryClient, storage);
 // 6. Render.
 createRoot(rootElement).render(
   <StrictMode>
-    <AppRoot queryClient={queryClient} storage={storage} router={router} />
+    <AppRoot queryClient={queryClient} storage={storage} youtube={youtube} router={router} />
   </StrictMode>,
 );

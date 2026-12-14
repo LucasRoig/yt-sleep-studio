@@ -17,6 +17,8 @@ export function FormModal(props: {
   onOpenChange: (open: boolean) => void;
   title: string;
   submitLabel: string;
+  /** Disables the submit button, for a form that can't be submitted yet. */
+  submitDisabled?: boolean;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -44,7 +46,7 @@ export function FormModal(props: {
         </FormRoot>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-          <SubmitButton>{props.submitLabel}</SubmitButton>
+          <SubmitButton disabled={props.submitDisabled}>{props.submitLabel}</SubmitButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

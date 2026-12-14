@@ -7,7 +7,7 @@ import type { ExtractErr } from "#src/results/merge-result";
  * The storage module's contract: the only way the app reads Projects from the data repo. Callers
  * pass Project ids, never paths, and get back domain values or error values.
  *
- * Read side only for now, plus connecting this device. Writes come with the features that need them.
+ * Writes come with the features that need them.
  */
 export type Storage = {
   /**
@@ -19,6 +19,22 @@ export type Storage = {
   ) => ResultAsync<
     undefined,
     | { kind: "TOKEN_REJECTED"; cause?: unknown }
+    | { kind: "REPO_NOT_FOUND"; cause?: unknown }
+    | { kind: "RATE_LIMITED"; cause?: unknown }
+    | { kind: "NETWORK_ERROR"; cause?: unknown }
+    | { kind: "UNEXPECTED_ERROR"; cause?: unknown }
+  >;
+  /**
+   * Writes a new Project file, in one commit. Never retried. Returns the new file's version: the
+   * opaque token a later save sends back.
+   */
+  createProject: (
+    project: Project,
+  ) => ResultAsync<
+    { version: string },
+    | { kind: "PROJECT_INVALID"; cause?: unknown }
+    | { kind: "TOKEN_REJECTED"; cause?: unknown }
+    | { kind: "TOKEN_CANT_WRITE"; cause?: unknown }
     | { kind: "REPO_NOT_FOUND"; cause?: unknown }
     | { kind: "RATE_LIMITED"; cause?: unknown }
     | { kind: "NETWORK_ERROR"; cause?: unknown }

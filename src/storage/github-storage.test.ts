@@ -215,3 +215,86 @@ describe("failures", () => {
     expect(result._unsafeUnwrapErr().kind).toBe("TOKEN_REJECTED");
   });
 });
+
+describe("createProject", () => {
+  const newProject = {
+    id: rainId,
+    title: "Pluie d'été sur la forêt",
+    videoId: "dQw4w9WgXcQ",
+    edits: [],
+  };
+  const projectPath = `/repos/owner/data-repo/contents/projects/${rainId}.json`;
+
+  it("writes a new v1 file in one commit and returns its version", async () => {
+    const github = createGitHubFake();
+    const storage = createStorageOn(github);
+
+    const created = (await storage.createProject(newProject))._unsafeUnwrap();
+
+    const file = github.readFile(`projects/${rainId}.json`);
+    expect(file?.text).toBe(`{
+  "formatVersion": 1,
+  "id": "${rainId}",
+  "title": "Pluie d'été sur la forêt",
+  "videoId": "dQw4w9WgXcQ",
+  "edits": []
+}
+`);
+    expect(created).toEqual({ version: file?.sha });
+    expect(github.commits).toEqual([
+      { path: `projects/${rainId}.json`, message: `Create "Pluie d'été sur la forêt" (${rainId})` },
+    ]);
+  });
+
+  it("returns 'token can't write' when GitHub refuses the write, and writes nothing", async () => {
+    const github = createGitHubFake();
+    github.failWith(projectPath, 403);
+    const storage = createStorageOn(github);
+
+    const result = await storage.createProject(newProject);
+
+    expect(result._unsafeUnwrapErr().kind).toBe("TOKEN_CANT_WRITE");
+    expect(github.readFile(`projects/${rainId}.json`)).toBeUndefined();
+  });
+
+  it("returns 'rate-limited' for a refusal that is a rate limit", async () => {
+    const github = createGitHubFake();
+    github.failWith(projectPath, 403, { "x-ratelimit-remaining": "0" });
+    const storage = createStorageOn(github);
+
+    const result = await storage.createProject(newProject);
+
+    expect(result._unsafeUnwrapErr().kind).toBe("RATE_LIMITED");
+  });
+
+  it("never retries the write", async () => {
+    const github = createGitHubFake();
+    github.failWith(projectPath, 502);
+    const storage = createStorageOn(github);
+
+    const result = await storage.createProject(newProject);
+
+    expect(result._unsafeUnwrapErr().kind).toBe("UNEXPECTED_ERROR");
+    expect(github.requests.filter((request) => request.method === "PUT")).toHaveLength(1);
+  });
+
+  it("refuses a Project with an empty Title, without calling GitHub", async () => {
+    const github = createGitHubFake();
+    const storage = createStorageOn(github);
+
+    const result = await storage.createProject({ ...newProject, title: "  " });
+
+    expect(result._unsafeUnwrapErr().kind).toBe("PROJECT_INVALID");
+    expect(github.requests).toEqual([]);
+  });
+
+  it("returns 'token rejected' when this device has no connection", async () => {
+    const github = createGitHubFake({ connected: false });
+    const storage = createStorageOn(github);
+
+    const result = await storage.createProject(newProject);
+
+    expect(result._unsafeUnwrapErr().kind).toBe("TOKEN_REJECTED");
+    expect(github.commits).toEqual([]);
+  });
+});
