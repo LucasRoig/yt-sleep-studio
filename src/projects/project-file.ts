@@ -32,18 +32,17 @@ const projectFileV1Schema = z.object({
   ),
 });
 
-/** The current version: the one files are written in, and every older one is upgraded to. */
+/** The version files are written in. Every older version is upgraded to it when read. */
 const CURRENT_FORMAT_VERSION = 1;
 const currentProjectFileSchema = projectFileV1Schema;
-type CurrentProjectFile = z.infer<typeof currentProjectFileSchema>;
 
 /**
- * Reads each known `formatVersion` and upgrades it to the current one. When v2 arrives, v1's entry
- * becomes `projectFileV1Schema.transform(upgradeV1ToV2)` and v2's entry is its own schema.
+ * Reads a file of any known version and upgrades it to the current one. Each new version wraps the
+ * previous reader with one pure upgrade step, so a file climbs 1 → 2 → 3 one step at a time:
+ * `const readUpToV2 = z.union([readUpToV1.transform(upgradeV1ToV2), projectFileV2Schema]);`
  */
-const readersByVersion = new Map<number, z.ZodType<CurrentProjectFile, unknown>>([
-  [1, projectFileV1Schema],
-]);
+const readUpToV1 = projectFileV1Schema;
+const readUpToCurrent = readUpToV1;
 
 const formatVersionSchema = z.object({ formatVersion: z.int().positive() });
 
@@ -60,11 +59,7 @@ export function parseProjectFile(raw: unknown) {
   if (formatVersion > CURRENT_FORMAT_VERSION) {
     return errorWithCause("PROJECT_FILE_FROM_NEWER_APP", { formatVersion });
   }
-  const reader = readersByVersion.get(formatVersion);
-  if (reader === undefined) {
-    return errorWithCause("PROJECT_FILE_INVALID", { formatVersion });
-  }
-  const file = reader.safeParse(raw);
+  const file = readUpToCurrent.safeParse(raw);
   if (!file.success) {
     return errorWithCause("PROJECT_FILE_INVALID", file.error);
   }

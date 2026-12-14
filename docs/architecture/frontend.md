@@ -126,7 +126,7 @@ export const projectQuery = (storage: Storage, projectId: string) =>
 
 **Why:** the error boundaries and the global notification need a thrown error, while the rest of the code keeps failures as values ([ADR 0002](../adr/0002-foreseeable-failures-are-values-with-neverthrow.md)). One helper keeps the crossing in one place.
 
-**Enforcement:** review only. **Intent:** `orThrow` and `ResultError` are written by the scaffold, in `results/`.
+**Enforcement:** review only. `orThrow` and `ResultError` are in [`or-throw.ts`](../../src/results/or-throw.ts).
 
 ## Every failure is shown to the user once
 

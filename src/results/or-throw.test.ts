@@ -10,13 +10,14 @@ describe("orThrow", () => {
   });
 
   it("throws a ResultError carrying the kind of an Err", () => {
-    expect(() => orThrow(simpleError("TOKEN_REJECTED"))).toThrow(ResultError);
     try {
       orThrow(simpleError("TOKEN_REJECTED"));
     } catch (error) {
+      expect(error).toBeInstanceOf(ResultError);
       expect(error).toBeInstanceOf(Error);
       expect((error as ResultError).kind).toBe("TOKEN_REJECTED");
     }
+    expect.assertions(3);
   });
 
   it("keeps the cause of an Err", () => {

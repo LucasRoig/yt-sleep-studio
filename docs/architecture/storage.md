@@ -51,7 +51,7 @@ The app writes only under `projects/`. The README and anything else in the repo 
 - The Title is prefilled with the YouTube video's title when the Project is created, and the user can change it.
 - The Project file module parses the file with a Zod schema on read and validates it on write (see [Stored Project files are parsed, never trusted](code-conventions.md#stored-project-files-are-parsed-never-trusted)).
 
-Example (the exact Edit fields are settled by the code that owns the Project shape):
+Example (the schema of each version is in [`project-file.ts`](../../src/projects/project-file.ts)):
 
 ```json
 {
