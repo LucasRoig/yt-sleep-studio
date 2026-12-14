@@ -7,6 +7,7 @@ import { AppRoot, createQueryClient } from "#src/app-root";
 import { configResult } from "#src/config";
 import { configureLogging } from "#src/logger";
 import { createRouter } from "#src/router";
+import { createGitHubStorage } from "#src/storage/github-storage";
 import "./styles.css";
 
 const rootElement = document.getElementById("root");
@@ -40,11 +41,8 @@ const storage = await match(config.storage)
     }
     return (await import("#src/storage/storage.fake")).createFakeStorage();
   })
-  .with("github", () => {
-    const message = "The GitHub storage module isn't built yet: run with VITE_STORAGE=fake.";
-    rootElement.textContent = message;
-    throw new Error(message);
-  })
+  // Until "connect this device" reads the connection in step 3, every read answers "token rejected".
+  .with("github", () => createGitHubStorage({ connection: undefined }))
   .exhaustive();
 
 // 5. The QueryClient and the router, once, outside React: loaders reach both through the router.
