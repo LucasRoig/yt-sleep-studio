@@ -277,7 +277,7 @@ The app has three external effects, and each one has exactly one module allowed 
 
 - Vite loads the env files itself: no dotenv. `.env.development` is committed and sets `VITE_STORAGE=fake`, so `pnpm dev` runs on the fake storage module, seeded with a few sample Projects. A fresh clone needs no token, and development never touches the real Library.
 - `.env.local` is gitignored. It is the deliberate way to point the dev server at a real data repo. `.env.example` is committed and documents every variable with its default.
-- `main.tsx` loads the fake storage module with a dynamic `import()` only when `VITE_STORAGE` is `fake`, so the production bundle doesn't contain it.
+- `main.tsx` loads the fake storage module with a dynamic `import()` only when `VITE_STORAGE` is `fake`, so the production bundle doesn't contain it. The import sits behind a check of `import.meta.env.VITE_STORAGE` itself, the one read outside `config.ts`: Vite inlines it at build time, so without the fake the import is dead code and no chunk is emitted.
 
 **Enforcement:** Zod at startup. The rest is review. (Convention ids: universal.deps.env-parsed-once, adapted: no server, only build-time configuration; tooling.local-run.env-files, adapted: Vite loads the files, and the fake storage module stands in for throwaway data.)
 

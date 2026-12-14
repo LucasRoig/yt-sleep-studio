@@ -1,0 +1,59 @@
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
+import { RouterProvider } from "react-router";
+import { createRouter } from "#src/router";
+import { StorageContext } from "#src/services";
+import { Notifications, notifyFailure } from "#src/shell/notifications";
+import type { Storage } from "#src/storage/storage";
+
+declare module "@tanstack/react-query" {
+  interface Register {
+    /** `"form"`: the mutation shows its errors in its form, so no notification. */
+    mutationMeta: { errorDisplay?: "form" };
+  }
+}
+
+/**
+ * The app's one QueryClient. Reads never go stale by time and every successful write marks them
+ * all stale. A failure nothing else handles shows one notification: a failed write, unless its
+ * form shows it, and a failed refresh of data already shown. A failed first load goes to the
+ * route's error element instead.
+ */
+export function createQueryClient() {
+  const queryClient: QueryClient = new QueryClient({
+    defaultOptions: {
+      queries: { staleTime: Number.POSITIVE_INFINITY, retry: false, refetchOnWindowFocus: false },
+      mutations: { retry: false },
+    },
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        if (query.state.data !== undefined) {
+          notifyFailure(error);
+        }
+      },
+    }),
+    mutationCache: new MutationCache({
+      onSuccess: () => queryClient.invalidateQueries(),
+      onError: (error, _variables, _onMutateResult, mutation) => {
+        if (mutation.meta?.errorDisplay !== "form") {
+          notifyFailure(error);
+        }
+      },
+    }),
+  });
+  return queryClient;
+}
+
+/** The composition root: the QueryClient, the storage module, the router and the notifications. */
+export function AppRoot({ storage }: { storage: Storage }) {
+  const [queryClient] = useState(createQueryClient);
+  const [router] = useState(createRouter);
+  return (
+    <QueryClientProvider client={queryClient}>
+      <StorageContext value={storage}>
+        <RouterProvider router={router} />
+        <Notifications />
+      </StorageContext>
+    </QueryClientProvider>
+  );
+}
