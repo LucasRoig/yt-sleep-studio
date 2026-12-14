@@ -116,6 +116,12 @@ export function createYouTubeApi({ fetch }: { fetch?: Options["fetch"] } = {}) {
           yt.seekTo(ms / 1000, true);
         }
       },
+      getVolume: () => (destroyed ? 0 : yt.getVolume()),
+      setVolume(volume) {
+        if (!destroyed) {
+          yt.setVolume(volume);
+        }
+      },
       onStateChange(listener) {
         listeners.add(listener);
         return () => listeners.delete(listener);

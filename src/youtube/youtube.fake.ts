@@ -74,7 +74,8 @@ type FakeEmbeddedPlayer = ReturnType<typeof createFakeEmbeddedPlayer>;
 
 /**
  * An Embedded player in memory: the `handle` the contract returns, and controls standing for the
- * user and the video. It starts at 0, not started, with a duration YouTube doesn't know yet (0).
+ * user and the video. It starts at 0, not started, at full volume (100), with a duration YouTube
+ * doesn't know yet (0).
  * While playing, its time moves on with the clock (`Date.now()`, so fake timers move it too), up to
  * the duration once one is set. A seek moves the time and changes no state.
  */
@@ -85,6 +86,7 @@ function createFakeEmbeddedPlayer(onDestroy: () => void) {
   let anchorMs = 0;
   let anchoredAt = Date.now();
   let playing = false;
+  let volume = 100;
   const seeks: number[] = [];
   const listeners = new Set<(state: EmbeddedPlayerState) => void>();
 
@@ -113,6 +115,12 @@ function createFakeEmbeddedPlayer(onDestroy: () => void) {
         moveTo(ms);
       }
     },
+    getVolume: () => (destroyed ? 0 : volume),
+    setVolume(level) {
+      if (!destroyed) {
+        volume = level;
+      }
+    },
     onStateChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -139,6 +147,12 @@ function createFakeEmbeddedPlayer(onDestroy: () => void) {
     setDurationMs: (ms: number) => {
       durationMs = ms;
     },
+    /** The user moves YouTube's volume slider. */
+    setUserVolume: (level: number) => {
+      volume = level;
+    },
+    /** The volume now, as last set by the app or the user. */
+    volume: () => volume,
     /** Every `seekToMs` the app made, in order. */
     seeks: () => [...seeks],
   };

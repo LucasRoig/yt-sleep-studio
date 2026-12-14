@@ -7,14 +7,20 @@ import type { EmbeddedPlayerHandle } from "#src/youtube/youtube";
 const pollMs = 250;
 
 /**
- * Follows the Embedded player and seeks past every Cut in `edits`, however the time got into it:
- * playing, the user scrubbing, or the start of the video.
+ * Follows the Embedded player and applies `edits`, however the time got where it is: playing, the
+ * user scrubbing, or the start of the video. It seeks past every Cut, and sets the volume to the
+ * level of the Volume changes, Fades included.
  *
- * - As soon as there is a player, it is cued past a Cut covering its time, before the user presses
- *   play, so no audio leaks at 0:00.
- * - While it plays, the time is read every 250 ms, and a one-off timer is aimed at the next Cut's
- *   start. Paused or ended, nothing runs. Each change of state is checked right away.
+ * - As soon as there is a player, it is cued past a Cut covering its time and set to the level
+ *   there, before the user presses play, so no audio leaks at 0:00.
+ * - While it plays, the time is read every 250 ms, and a one-off timer is aimed at the next
+ *   boundary: a Cut's start, a Volume change's start or end, the end of a Fade's ramp. Paused or
+ *   ended, nothing runs. Each change of state is checked right away. A Fade moves in poll steps.
  * - A Cut that reaches the end of the video seeks to the end, so YouTube shows its "ended" state.
+ * - The level is relative to the user's volume: the volume set is `round(base × level)`, where
+ *   `base` is YouTube's volume when the player is ready. When the volume differs from what was last
+ *   set, the user moved the slider, and the new value becomes `base`, applied at once. Mute is left
+ *   to the user.
  *
  * New `edits` apply from the next check, without restarting the following: only a new player
  * does that.
@@ -23,7 +29,7 @@ const pollMs = 250;
  * Chrome slows them further in a tab hidden for minutes, but not in one playing sound.
  * `requestAnimationFrame` would stop altogether there.
  */
-export function useSkipCuts(player: EmbeddedPlayerHandle | undefined, edits: Edit[]) {
+export function useApplyEdits(player: EmbeddedPlayerHandle | undefined, edits: Edit[]) {
   const editsRef = useRef(edits);
   useEffect(() => {
     editsRef.current = edits;
@@ -40,6 +46,9 @@ export function useSkipCuts(player: EmbeddedPlayerHandle | undefined, edits: Edi
      * land a few ms short of the end: this stops seeking again on every poll.
      */
     let soughtToEnd = false;
+    /** The user's volume, and the volume last set, before the first check sets one. */
+    let baseVolume = handle.getVolume();
+    let volumeSet: number | undefined;
     let poll: ReturnType<typeof setInterval> | undefined;
     let boundary: ReturnType<typeof setTimeout> | undefined;
 
@@ -60,9 +69,21 @@ export function useSkipCuts(player: EmbeddedPlayerHandle | undefined, edits: Edi
           timeMs = targetMs;
         }
       }
-      const { nextBoundaryMs } = playbackAt(edits, timeMs);
+      const { level, nextBoundaryMs } = playbackAt(edits, timeMs);
+      applyLevel(level);
       if (playing && nextBoundaryMs !== undefined) {
         boundary = setTimeout(check, nextBoundaryMs - timeMs);
+      }
+    }
+
+    function applyLevel(level: number) {
+      const volume = handle.getVolume();
+      if (volumeSet !== undefined && volume !== volumeSet) {
+        baseVolume = volume;
+      }
+      volumeSet = Math.round(baseVolume * level);
+      if (volumeSet !== volume) {
+        handle.setVolume(volumeSet);
       }
     }
 
