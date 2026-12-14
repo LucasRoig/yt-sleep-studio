@@ -7,12 +7,9 @@ import { parseProjectFile } from "#src/projects/project-file";
 import { errorWithCause } from "#src/results/error-with-cause";
 import { asResult } from "#src/results/merge-result";
 import { simpleError } from "#src/results/simple-error";
-import type { Library, Storage } from "./storage";
+import type { Connection, Library, Storage } from "./storage";
 
 const logger = getLogger(["app", "storage"]);
-
-/** What a device needs to reach its data repo: the token, and the repo as `owner/name`. */
-export type GitHubConnection = { token: string; owner: string; name: string };
 
 /** The local storage key that holds this device's connection, as JSON. */
 export const CONNECTION_KEY = "yt-sleep-studio.connection";
@@ -21,20 +18,23 @@ export const CONNECTION_KEY = "yt-sleep-studio.connection";
 type LocalStorage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 
 /**
- * The storage module on a GitHub data repo, through GitHub's REST API. It reads this device's
- * connection from local storage once, when built. Without a connection, every read answers "token
- * rejected", which asks the user to connect this device.
+ * The storage module on a GitHub data repo, through GitHub's REST API, starting from the device's
+ * connection read by `readDeviceConnection()`. Without a connection, every read answers "token
+ * rejected", which asks the user to connect this device. Connect and Disconnect keep local storage
+ * in step.
  *
  * `localStorage` and `fetch` replace the browser's, for tests against the in-memory GitHub fake.
  */
 export function createGitHubStorage({
+  connection: initialConnection,
   localStorage = globalThis.localStorage,
   fetch,
 }: {
+  connection: Connection | undefined;
   localStorage?: LocalStorage;
   fetch?: Options["fetch"];
-} = {}) {
-  let connection = readConnection(localStorage);
+}) {
+  let connection = initialConnection;
   let api = connection === undefined ? undefined : createClient(connection, fetch);
 
   /** One GET, its response checked against `schema`. Reads keep ky's default retries. */
@@ -49,7 +49,7 @@ export function createGitHubStorage({
     return ok(response.value);
   }
 
-  async function connect(candidate: GitHubConnection) {
+  async function connect(candidate: Connection) {
     const client = createClient(candidate, fetch);
     // Reading the repo itself checks both the token and the repo in one call.
     const repo = await ResultAsync.fromPromise(client.get(repoUrl(candidate)), (cause) => cause);
@@ -152,11 +152,11 @@ export function createGitHubStorage({
 }
 
 /** The data repo's URL in GitHub's API. */
-const repoUrl = ({ owner, name }: GitHubConnection) =>
+const repoUrl = ({ owner, name }: Connection) =>
   `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
 
 /** A ky instance on the data repo's API URL, authenticated with the connection's token. */
-const createClient = (connection: GitHubConnection, fetch: Options["fetch"]) =>
+const createClient = (connection: Connection, fetch: Options["fetch"]) =>
   ky.create({
     baseUrl: `${repoUrl(connection)}/`,
     // The browser's HTTP cache could hide a write that just happened.
@@ -171,8 +171,11 @@ const createClient = (connection: GitHubConnection, fetch: Options["fetch"]) =>
 
 const connectionSchema = z.object({ token: z.string(), owner: z.string(), name: z.string() });
 
-/** This device's connection, or `undefined` when none is stored or it can't be read. */
-function readConnection(localStorage: LocalStorage) {
+/**
+ * This device's connection, from local storage: `undefined` when none is stored or it can't be
+ * read. Called once at startup, before the storage module is built.
+ */
+export function readDeviceConnection(localStorage: LocalStorage = globalThis.localStorage) {
   const stored = Result.fromThrowable(
     () => {
       const raw = localStorage.getItem(CONNECTION_KEY);
@@ -189,7 +192,7 @@ function readConnection(localStorage: LocalStorage) {
   return stored.value;
 }
 
-const storeConnection = (localStorage: LocalStorage, connection: GitHubConnection) =>
+const storeConnection = (localStorage: LocalStorage, connection: Connection) =>
   Result.fromThrowable(
     () => localStorage.setItem(CONNECTION_KEY, JSON.stringify(connection)),
     (cause) => cause,

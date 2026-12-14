@@ -1,11 +1,13 @@
 import { useMutation } from "@tanstack/react-query";
-import { match } from "ts-pattern";
+import { match, P } from "ts-pattern";
 import { z } from "zod";
-import { orThrow } from "#src/results/or-throw";
+import type { ExtractErr } from "#src/results/merge-result";
+import { orThrow, ResultError } from "#src/results/or-throw";
 import { useStorage } from "#src/services";
-import type { DataRepo } from "#src/storage/storage";
+import type { Connection, DataRepo, Storage } from "#src/storage/storage";
 import { useAppForm } from "#src/ui-kit/use-app-form";
-import { errorCode } from "./error-code";
+
+type ConnectError = ExtractErr<Awaited<ReturnType<Storage["connect"]>>>;
 
 const connectSchema = z.object({
   token: z.string().trim().min(1, "Enter the token."),
@@ -29,8 +31,7 @@ export function ConnectDevice({
 }) {
   const storage = useStorage();
   const connect = useMutation({
-    mutationFn: async (connection: { token: string; owner: string; name: string }) =>
-      orThrow(await storage.connect(connection)),
+    mutationFn: async (connection: Connection) => orThrow(await storage.connect(connection)),
     meta: { errorDisplay: "form" },
   });
   const form = useAppForm({
@@ -40,7 +41,11 @@ export function ConnectDevice({
       const [owner = "", name = ""] = value.repo.trim().split("/");
       const failure = await connect.mutateAsync({ token: value.token.trim(), owner, name }).then(
         () => undefined,
-        (error: unknown) => errorCode(error),
+        // The mutation throws the storage module's error values, or a bug.
+        (error: unknown): ConnectError["kind"] =>
+          error instanceof ResultError
+            ? (error as ResultError<ConnectError>).kind
+            : "UNEXPECTED_ERROR",
       );
       if (failure === undefined) {
         await onConnected();
@@ -54,8 +59,11 @@ export function ConnectDevice({
           .with("REPO_NOT_FOUND", () => ({
             fields: { repo: "Repo not found, or this token can't reach it." },
           }))
-          // The other codes come from outside the form's own concerns: shown as a form error.
-          .otherwise((code) => ({ form: `Couldn't connect. Error code: ${code}`, fields: {} })),
+          .with(P.union("RATE_LIMITED", "NETWORK_ERROR", "UNEXPECTED_ERROR"), (code) => ({
+            form: `Couldn't connect. Error code: ${code}`,
+            fields: {},
+          }))
+          .exhaustive(),
       });
     },
   });

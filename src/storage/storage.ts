@@ -14,11 +14,9 @@ export type Storage = {
    * Checks the token and the data repo with GitHub, then keeps both on this device. Nothing is kept
    * when the check fails.
    */
-  connect: (connection: {
-    token: string;
-    owner: string;
-    name: string;
-  }) => ResultAsync<
+  connect: (
+    connection: Connection,
+  ) => ResultAsync<
     undefined,
     | { kind: "TOKEN_REJECTED"; cause?: unknown }
     | { kind: "REPO_NOT_FOUND"; cause?: unknown }
@@ -56,6 +54,9 @@ export type Storage = {
 
 /** The private GitHub repo that holds the Projects, as `owner/name`. */
 export type DataRepo = { owner: string; name: string };
+
+/** What a device needs to reach its data repo: the repo, and a token limited to it. */
+export type Connection = DataRepo & { token: string };
 
 /** The Library as read: the Projects that parse, and the files that don't, reported once each. */
 export type Library = {

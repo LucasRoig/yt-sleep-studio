@@ -1,4 +1,5 @@
-import { CONNECTION_KEY, type GitHubConnection } from "./github-storage";
+import { CONNECTION_KEY } from "./github-storage";
+import type { Connection } from "./storage";
 
 /**
  * An in-memory stand-in for the parts of GitHub's REST API the storage module calls: the repo
@@ -11,7 +12,7 @@ export function createGitHubFake({
   owner = "owner",
   name = "data-repo",
   connected = true,
-}: Partial<GitHubConnection> & { connected?: boolean } = {}) {
+}: Partial<Connection> & { connected?: boolean } = {}) {
   /** File contents keyed by path in the data repo, such as `projects/<project-id>.json`. */
   const files = new Map<string, { text: string; sha: string }>();
   /** Scripted failures keyed by request path, such as `/repos/owner/data-repo/contents/projects`. */

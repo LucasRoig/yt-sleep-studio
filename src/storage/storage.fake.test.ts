@@ -70,15 +70,13 @@ describe("failWith", () => {
   });
 });
 
-describe("connect and disconnect", () => {
-  it("answers 'token rejected' while disconnected, and reads again once connected", async () => {
-    const storage = createFakeStorage({ [rainId]: rainFile });
+describe("connect", () => {
+  it("connects to the data repo, after which reads succeed", async () => {
+    const storage = createFakeStorage({ [rainId]: rainFile }, { connected: false });
 
-    storage.disconnect();
-    expect(storage.connectedRepo()).toBeUndefined();
-    expect((await storage.loadLibrary())._unsafeUnwrapErr().kind).toBe("TOKEN_REJECTED");
+    const result = await storage.connect({ token: "any", owner: "me", name: "sleep-data" });
 
-    await storage.connect({ token: "any", owner: "me", name: "sleep-data" });
+    expect(result.isOk()).toBe(true);
     expect(storage.connectedRepo()).toEqual({ owner: "me", name: "sleep-data" });
     expect((await storage.loadLibrary()).isOk()).toBe(true);
   });
@@ -91,5 +89,16 @@ describe("connect and disconnect", () => {
 
     expect(result._unsafeUnwrapErr().kind).toBe("TOKEN_REJECTED");
     expect(storage.connectedRepo()).toBeUndefined();
+  });
+});
+
+describe("disconnect", () => {
+  it("forgets the data repo, after which reads answer 'token rejected'", async () => {
+    const storage = createFakeStorage({ [rainId]: rainFile });
+
+    storage.disconnect();
+
+    expect(storage.connectedRepo()).toBeUndefined();
+    expect((await storage.loadLibrary())._unsafeUnwrapErr().kind).toBe("TOKEN_REJECTED");
   });
 });

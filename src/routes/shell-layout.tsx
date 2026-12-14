@@ -4,8 +4,9 @@ import { ShellLayout } from "#src/shell/shell-layout";
 
 /** The layout route every screen renders in. */
 export function ShellLayoutRoute() {
+  const reloadScreen = useReloadScreen();
   return (
-    <ShellLayout onConnected={useReloadScreen()}>
+    <ShellLayout onConnected={reloadScreen}>
       <Outlet />
     </ShellLayout>
   );
