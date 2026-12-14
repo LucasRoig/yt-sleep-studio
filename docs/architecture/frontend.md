@@ -51,7 +51,8 @@ export function PlayProjectRoute() {
 
 ## Loaders warm the cache, and pages read it
 
-- A loader returns nothing. It `await`s `queryClient.ensureQueryData(...)` for every query the screen needs on its first render (`Promise.all` when there are several). Navigation then waits for the data, and a failed load lands in the route's error element.
+- A loader returns nothing. It `await`s `queryClient.query(...)` for every query the screen needs on its first render (`Promise.all` when there are several). Navigation then waits for the data, and a failed load lands in the route's error element.
+- `query` keeps the client's default `staleTime` (infinite), so it reuses cached data until a write invalidates it, then fetches. It replaces the deprecated `ensureQueryData` and `fetchQuery`. Don't pass `staleTime: "static"`: that would ignore the invalidation.
 - The page reads the same query with `useSuspenseQuery(...)`. No code uses `useLoaderData`.
 - Query options are built once per read in `src/queries.ts`, for example `libraryQuery(storage)` and `projectQuery(storage, projectId)`. A loader and a page share the builder, so they can't disagree on the key.
 - A query read only after a later interaction isn't warmed. It loads where it is read.
