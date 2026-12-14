@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeYouTube } from "#src/youtube/youtube.fake";
 
 describe("lookUpVideo", () => {
@@ -56,5 +56,95 @@ describe("mountPlayer", () => {
 
     expect(player._unsafeUnwrapErr().kind).toBe("NETWORK_ERROR");
     expect(youtube.mountedPlayers()).toEqual([]);
+  });
+});
+
+describe("the fake Embedded player", () => {
+  async function mount() {
+    const youtube = createFakeYouTube();
+    const handle = (
+      await youtube.mountPlayer(document.createElement("div"), "dQw4w9WgXcQ")
+    )._unsafeUnwrap();
+    const player = youtube.playerOf("dQw4w9WgXcQ");
+    if (player === undefined) {
+      throw new Error("The player wasn't mounted.");
+    }
+    return { youtube, handle, player };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("gives tests the controls of the handle it returned", async () => {
+    const { handle, player } = await mount();
+
+    player.setCurrentTimeMs(12_000);
+
+    expect(handle.getCurrentTimeMs()).toBe(12_000);
+  });
+
+  it("moves its time on only while playing", async () => {
+    const { handle, player } = await mount();
+
+    vi.advanceTimersByTime(1_000);
+    expect(handle.getCurrentTimeMs()).toBe(0);
+    player.play();
+    vi.advanceTimersByTime(1_500);
+    expect(handle.getCurrentTimeMs()).toBe(1_500);
+    player.pause();
+    vi.advanceTimersByTime(1_000);
+    expect(handle.getCurrentTimeMs()).toBe(1_500);
+  });
+
+  it("stops at the end of the video", async () => {
+    const { handle, player } = await mount();
+    player.setDurationMs(2_000);
+
+    player.play();
+    vi.advanceTimersByTime(5_000);
+
+    expect(handle.getCurrentTimeMs()).toBe(2_000);
+    expect(handle.getDurationMs()).toBe(2_000);
+  });
+
+  it("tells listeners each change of state, until they stop", async () => {
+    const { handle, player } = await mount();
+    const states: string[] = [];
+    const stop = handle.onStateChange((state) => states.push(state));
+
+    player.play();
+    player.pause();
+    player.end();
+    stop();
+    player.play();
+
+    expect(states).toEqual(["playing", "paused", "ended"]);
+  });
+
+  it("records each seek, and keeps playing from where it moved to", async () => {
+    const { handle, player } = await mount();
+    player.play();
+
+    handle.seekToMs(30_000);
+    vi.advanceTimersByTime(1_000);
+
+    expect(player.seeks()).toEqual([30_000]);
+    expect(handle.getCurrentTimeMs()).toBe(31_000);
+  });
+
+  it("reads 0 and ignores seeks once destroyed", async () => {
+    const { youtube, handle, player } = await mount();
+    player.setCurrentTimeMs(12_000);
+
+    handle.destroy();
+    handle.seekToMs(30_000);
+
+    expect(handle.getCurrentTimeMs()).toBe(0);
+    expect(player.seeks()).toEqual([]);
+    expect(youtube.playerOf("dQw4w9WgXcQ")).toBeUndefined();
   });
 });

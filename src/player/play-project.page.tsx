@@ -9,7 +9,8 @@ import { EmbeddedPlayer } from "./embedded-player";
 
 /**
  * The Player: the Project's Title and its Source video in the Embedded player, with a way back to
- * the Library. The Project's Edits are not applied yet.
+ * the Library. It skips the Project's Cuts without a word about them. Volume changes are not applied
+ * yet.
  */
 export function PlayProjectPage({ projectId }: { projectId: string }) {
   const {
@@ -23,7 +24,7 @@ export function PlayProjectPage({ projectId }: { projectId: string }) {
         Back to Library
       </Link>
       <h1 className="font-semibold text-2xl">{project.title}</h1>
-      <EmbeddedPlayer videoId={project.videoId} />
+      <EmbeddedPlayer videoId={project.videoId} edits={project.edits} />
     </section>
   );
 }

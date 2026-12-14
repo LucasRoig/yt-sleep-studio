@@ -1,23 +1,27 @@
 import { getLogger } from "@logtape/logtape";
 import { useEffect, useRef, useState } from "react";
+import type { Edit } from "#src/edits/edit";
 import type { ExtractErr } from "#src/results/merge-result";
 import { useYouTube } from "#src/services";
-import type { YouTube } from "#src/youtube/youtube";
+import type { EmbeddedPlayerHandle, YouTube } from "#src/youtube/youtube";
+import { useSkipCuts } from "./use-skip-cuts";
 
 const logger = getLogger(["app", "player"]);
 
 type MountFailure = ExtractErr<Awaited<ReturnType<YouTube["mountPlayer"]>>>;
 
 /**
- * The Embedded player for a Source video, full width at 16:9. It is mounted when the component
- * mounts and destroyed when it unmounts. If it can't be mounted, a message with the error's code
- * takes its place.
+ * The Embedded player for a Source video, full width at 16:9, skipping every Cut in `edits`. It is
+ * mounted when the component mounts and destroyed when it unmounts. If it can't be mounted, a
+ * message with the error's code takes its place.
  */
-export function EmbeddedPlayer({ videoId }: { videoId: string }) {
+export function EmbeddedPlayer({ videoId, edits }: { videoId: string; edits: Edit[] }) {
   const youtube = useYouTube();
   const containerRef = useRef<HTMLDivElement>(null);
   // The failure belongs to one video: another video gets a fresh try.
   const [failure, setFailure] = useState<{ videoId: string; kind: MountFailure["kind"] }>();
+  const [player, setPlayer] = useState<EmbeddedPlayerHandle>();
+  useSkipCuts(player, edits);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -40,10 +44,12 @@ export function EmbeddedPlayer({ videoId }: { videoId: string }) {
         return;
       }
       destroy = () => result.value.destroy();
+      setPlayer(result.value);
     });
     return () => {
       unmounted = true;
       destroy?.();
+      setPlayer(undefined);
     };
   }, [youtube, videoId]);
 
