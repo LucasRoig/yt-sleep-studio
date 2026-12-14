@@ -54,6 +54,8 @@ export function NewProjectModal({
   /** Counts lookups, so only the latest one's answer is kept. */
   const latestLookup = useRef(0);
   const debounce = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The title the last successful lookup put in the Title field. */
+  const foundTitle = useRef<string>(undefined);
   useEffect(() => () => clearTimeout(debounce.current), []);
 
   const create = useMutation({
@@ -119,6 +121,7 @@ export function NewProjectModal({
   function close() {
     clearTimeout(debounce.current);
     latestLookup.current += 1;
+    foundTitle.current = undefined;
     setLookup({ kind: "empty" });
     onOpenChange(false);
   }
@@ -131,7 +134,12 @@ export function NewProjectModal({
     if (video.isOk()) {
       setLookup({ kind: "found", title: video.value.title });
       form.setFieldValue("title", video.value.title);
+      foundTitle.current = video.value.title;
       return;
+    }
+    // The Title mustn't stay the previous video's title, which Create would save with this one.
+    if (form.getFieldValue("title") === foundTitle.current) {
+      form.setFieldValue("title", "");
     }
     setLookup(
       match(video.error)

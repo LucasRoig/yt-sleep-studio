@@ -16,6 +16,7 @@ describe("parseVideoInput", () => {
       "https://www.youtube.com/watch?list=PL123&v=dQw4w9WgXcQ&t=42s&si=abc",
     ],
     ["a short link", "https://youtu.be/dQw4w9WgXcQ"],
+    ["a short link with a trailing slash", "https://youtu.be/dQw4w9WgXcQ/"],
     ["a short link with parameters", "https://youtu.be/dQw4w9WgXcQ?si=abc&t=10"],
     ["a Shorts URL", "https://www.youtube.com/shorts/dQw4w9WgXcQ"],
     ["a live URL", "https://www.youtube.com/live/dQw4w9WgXcQ?si=abc"],

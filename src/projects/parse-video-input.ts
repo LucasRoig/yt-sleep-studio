@@ -31,14 +31,21 @@ function videoIdFromUrl(text: string) {
   if (url === null) {
     return undefined;
   }
-  const host = url.hostname.toLowerCase();
-  const candidate =
-    host === "youtu.be"
-      ? url.pathname.slice(1)
-      : YOUTUBE_HOSTS.includes(host)
-        ? url.pathname === "/watch"
-          ? url.searchParams.get("v")
-          : ID_IN_PATH.exec(url.pathname)?.[1]
-        : undefined;
+  const candidate = candidateId(url);
   return candidate != null && VIDEO_ID.test(candidate) ? candidate : undefined;
+}
+
+/** Where the video id sits in a URL, by host and path, before it is checked. */
+function candidateId(url: URL) {
+  const host = url.hostname.toLowerCase();
+  if (host === "youtu.be") {
+    return url.pathname.replace(/^\/|\/$/g, "");
+  }
+  if (!YOUTUBE_HOSTS.includes(host)) {
+    return undefined;
+  }
+  if (url.pathname === "/watch") {
+    return url.searchParams.get("v");
+  }
+  return ID_IN_PATH.exec(url.pathname)?.[1];
 }

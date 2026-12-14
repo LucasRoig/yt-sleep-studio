@@ -108,6 +108,31 @@ describe("NewProjectModal", () => {
     expect((title as HTMLInputElement).value).toBe("Ocean waves at night");
   });
 
+  it("looks a typed id up once typing pauses", async () => {
+    const { user, modal, video, title } = await openNewProject();
+
+    await user.type(video, rainVideoId);
+
+    expect(within(modal).getByText("Looking up…")).toBeDefined();
+    await within(modal).findByText("Rain on a tin roof");
+    expect((title as HTMLInputElement).value).toBe("Rain on a tin roof");
+  });
+
+  it("clears the previous video's title when the next one can't be looked up", async () => {
+    const youtube = createFakeYouTube({ [rainVideoId]: "Rain on a tin roof" });
+    const { user, modal, video, title } = await openNewProject({ youtube });
+
+    await user.click(video);
+    await user.paste(rainVideoId);
+    await within(modal).findByText("Rain on a tin roof");
+    youtube.failWith("lookUpVideo", { kind: "NETWORK_ERROR" });
+    await user.clear(video);
+    await user.paste(oceanVideoId);
+
+    await within(modal).findByText(/Couldn't reach YouTube/);
+    expect((title as HTMLInputElement).value).toBe("");
+  });
+
   it("blocks Create for a video that doesn't exist or can't be embedded", async () => {
     const { user, modal, video, create } = await openNewProject({
       youtube: createFakeYouTube({}),

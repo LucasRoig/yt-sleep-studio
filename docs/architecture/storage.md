@@ -99,8 +99,8 @@ Example (the schema of each version is in [`project-file.ts`](../../src/projects
 
 ## Calling GitHub's API
 
-- The storage module calls GitHub with **ky**. No other code imports `ky` or calls `fetch`, and no Octokit.
-- It uses five calls: check the repo (`GET /repos/{owner}/{name}`), list `projects/`, get a file, put a file, delete a file (the Contents API). Creating a Project is a put with no `sha`. Saving one sends the version it started from as `sha`.
+- The storage module calls GitHub with **ky**, and no Octokit. Only the storage module and the YouTube module import `ky` or call `fetch`.
+- It uses five calls: check the repo (`GET /repos/{owner}/{name}`), list `projects/`, get a file, put a file, delete a file (the Contents API). Creating a Project is a put with no `sha`.
 - A 403 on a write that isn't a rate limit is "token can't write": the token lacks Contents write permission.
 - Every read uses `cache: "no-store"`, so the browser's HTTP cache can't hide a write that just happened (see [Frontend](frontend.md)).
 - File content is base64-encoded and decoded as **UTF-8**, so Titles with accents survive the round trip.
@@ -109,7 +109,7 @@ Example (the schema of each version is in [`project-file.ts`](../../src/projects
 
 **Why:** five endpoints don't need a GitHub client library. ky adds retries, timeouts and JSON handling over `fetch` without hiding the requests.
 
-**Enforcement:** the calls are in [`github-storage.ts`](../../src/storage/github-storage.ts). The `effects-in-their-modules` Biome plugin bans `fetch` and importing `ky` outside the storage module (see [Tooling](tooling.md#biome-plugins)).
+**Enforcement:** the calls are in [`github-storage.ts`](../../src/storage/github-storage.ts). The `effects-in-their-modules` Biome plugin bans `fetch` and importing `ky` outside the storage and YouTube modules (see [Tooling](tooling.md#biome-plugins)).
 
 ## Commit messages
 
