@@ -1,0 +1,5 @@
+language js
+
+JsSwitchStatement() as $switch where {
+  register_diagnostic(span=$switch, message="Don't use `switch`: use ts-pattern `match().exhaustive()`.", severity="error")
+}

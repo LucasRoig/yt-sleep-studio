@@ -1,0 +1,20 @@
+language js
+
+or {
+  `import $_ from $source`,
+  `import $source`,
+  JsExportNamedFromClause(source=$source),
+  JsExportFromClause(source=$source)
+} as $import where {
+  $source <: or {
+    r".*/github-storage[\"']",
+    r".*/youtube-player[\"']"
+  },
+  $filename <: not or {
+    r".*/src/main\.tsx",
+    r".*/src/app-root\.tsx",
+    r".*/src/storage/.*",
+    r".*/src/youtube/.*"
+  },
+  register_diagnostic(span=$import, message="Only main.tsx and app-root.tsx import a real effect implementation: use the contract and useStorage() or useYouTube() from services.tsx.", severity="error")
+}

@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.29.0",
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "scripts": {
     "fix": "biome check --write",
     "lint": "biome check --error-on-warnings && pnpm lint:docs",

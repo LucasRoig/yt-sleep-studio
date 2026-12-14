@@ -61,5 +61,201 @@
         "noMisusedPromises": "error"
       }
     }
-  }
+  },
+  "plugins": [
+    "./biome-plugins/no-switch.grit",
+    "./biome-plugins/errors-via-results.grit",
+    "./biome-plugins/cross-folder-imports-via-src.grit",
+    "./biome-plugins/ui-free-layers.grit",
+    "./biome-plugins/effects-in-their-modules.grit",
+    "./biome-plugins/real-effects-at-the-root.grit",
+    "./biome-plugins/no-test-code-in-app.grit"
+  ],
+  "overrides": [
+    {
+      "includes": ["src/results/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!:PACKAGE:", "!./**", "!#src/results/**"],
+                    "message": "results/ is the bottom layer: it imports only npm packages and its own files. Move the helper that needs more into the folder that uses it."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/edits/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!:PACKAGE:", "!./**", "!#src/edits/**", "!#src/results/**"],
+                    "message": "The Edit rules import only npm packages, their own files and results/. Put Project code in projects/, storage code in storage/, UI code in a mode folder."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/projects/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**",
+                      "!:PACKAGE:",
+                      "!./**",
+                      "!#src/projects/**",
+                      "!#src/edits/**",
+                      "!#src/results/**"
+                    ],
+                    "message": "The Project types and file module import only npm packages, their own files, edits/ and results/. Put storage code in storage/, UI code in a mode folder."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/storage/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**",
+                      "!:PACKAGE:",
+                      "!./**",
+                      "!#src/storage/**",
+                      "!#src/projects/**",
+                      "!#src/edits/**",
+                      "!#src/results/**",
+                      "!#src/logger"
+                    ],
+                    "message": "The storage module imports only npm packages, its own files, projects/, edits/, results/ and logger.ts: it knows nothing of the UI. Put UI code in a mode folder and reach storage through useStorage()."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/youtube/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**",
+                      "!:PACKAGE:",
+                      "!./**",
+                      "!#src/youtube/**",
+                      "!#src/results/**",
+                      "!#src/logger"
+                    ],
+                    "message": "The YouTube module imports only npm packages, its own files, results/ and logger.ts. Put UI code in a mode folder and reach the player through useYouTube()."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/ui-kit/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**", "!:PACKAGE:", "!./**", "!#src/ui-kit/**"],
+                    "message": "The UI kit imports only npm packages and its own files: pass domain data in through props."
+                  },
+                  {
+                    "group": ["@tanstack/react-query"],
+                    "message": "The UI kit doesn't fetch data: read it with TanStack Query in the mode folder and pass it in through props."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/library/**", "src/studio/**", "src/player/**", "src/shell/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/*.page"],
+                    "message": "Only route files import a page. Move the shared piece out of the page into its own file."
+                  },
+                  {
+                    "group": ["**/routes/**"],
+                    "message": "Route files are imported only by router.tsx. Move the shared piece into the mode folder."
+                  },
+                  {
+                    "group": ["#src/router", "#src/app-root", "#src/main"],
+                    "message": "The router, the app root and main.tsx sit above the modes: take what you need as a prop, or from services.tsx, queries.ts or urls.ts."
+                  },
+                  {
+                    "group": ["react-router/**"],
+                    "message": "Mode folders import only Link, NavLink and useNavigate, from react-router itself. Only route files use the router's other APIs: take the value as a prop from the page."
+                  }
+                ],
+                "paths": {
+                  "react-router": {
+                    "allowImportNames": ["Link", "NavLink", "useNavigate"],
+                    "message": "Only route files read the URL or use the router's route-level APIs. Take the value as a prop from the page; to navigate, use Link, NavLink or useNavigate."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

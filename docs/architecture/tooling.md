@@ -87,7 +87,7 @@ One `tsconfig.json` at the root, type-check only (the bundler and Vitest compile
 "types": ["vite/client"]
 ```
 
-The DOM libraries are added to `lib`. `types` lists the global types explicitly, so none leak in: a global type is added only when the code needs it. `vite/client` is there for `import.meta.env`, which `config.ts` reads. No `paths`.
+The DOM libraries are added to `lib`. `types` lists the global types explicitly, so none leak in: a global type is added only when the code needs it. `vite/client` is there for `import.meta.env`, which `config.ts` reads. No `paths`: imports across folders go through the `#src/*` subpath import in `package.json`, which maps to `./src/*.js`. TypeScript, Vite and Vitest all map that `.js` back to the `.ts` or `.tsx` source. A target list like `["./src/*.ts", "./src/*.tsx"]` passes typecheck but fails `pnpm build`, because Vite tries only the first entry.
 
 **Why:** `noUncheckedIndexedAccess` forces handling missing array and record entries, and `verbatimModuleSyntax` keeps type-only imports explicit.
 
@@ -121,8 +121,8 @@ The DOM libraries are added to `lib`. `types` lists the global types explicitly,
 Folder boundaries use `noRestrictedImports` in `overrides`. Biome has traps here, so these rules apply:
 
 - **Overrides replace each other.** When several overrides match a file and set the same rule, the later one's options replace the earlier one's: they don't merge. So each combination of file sets gets one override that repeats every pattern applying to it, placed after the broader ones. `!` exclusions in `includes` keep broad overrides from fighting narrow ones. A ban that would have to be repeated across many overrides becomes a plugin instead.
-- **Patterns match the raw import string**, as gitignore-style globs read in order: the last match wins, and `!` allows. Use `**`, never `*`, because `*` doesn't cross `/`.
-- **A leaf module gets an allow-list:** `["**", "!:PACKAGE:", "!./**"]` bans everything, then allows the exceptions. A layer gets a deny-list of what it must not reach.
+- **Patterns match the raw import string**, as gitignore-style globs read in order: the last match wins, and `!` allows. Use `**`, never `*`, because `*` doesn't cross `/`. Biome never resolves the path, so a pattern names folders by their `#src/` path, which is the same at any depth (see [One way to resolve imports](code-conventions.md#one-way-to-resolve-imports-src-across-folders--inside-one)). `#src/` isn't in `:PACKAGE:`.
+- **A leaf module gets an allow-list:** `["**", "!:PACKAGE:", "!./**", "!#src/<itself>/**"]` bans everything, then allows the exceptions. A layer gets a deny-list of what it must not reach.
 - Use Biome's predefined groups `:NODE:` and `:PACKAGE:` rather than listing package names. To allow only some named exports of a package, use `paths` with `allowImportNames`.
 - Every pattern has a `message` that says where the code should go instead. It is the only documentation an agent sees at the moment it breaks a boundary.
 
@@ -130,7 +130,7 @@ Folder boundaries use `noRestrictedImports` in `overrides`. Biome has traps here
 {
   "includes": ["src/ui-kit/**"],
   "linter": { "rules": { "style": { "noRestrictedImports": { "level": "error", "options": { "patterns": [
-    { "group": ["**", "!:PACKAGE:", "!./**"],
+    { "group": ["**", "!:PACKAGE:", "!./**", "!#src/ui-kit/**"],
       "message": "The UI kit imports only npm packages and its own files: pass domain data in through props." }
   ] } } } } }
 }
@@ -146,38 +146,23 @@ A convention Biome has no rule for, or a repo-wide ban with a path exception, is
 
 | Plugin | Bans | Convention |
 |---|---|---|
-| `no-switch.grit` | every `switch` statement | [New variants break compilation](code-conventions.md#new-variants-break-compilation-everywhere-they-arent-handled) |
-| `errors-via-results.grit` | importing `err` / `errAsync` from `neverthrow` outside `results/` | [Errors are built with helpers](code-conventions.md#errors-are-built-with-helpers) |
-| `effects-in-their-modules.grit` | `fetch`, importing `ky`, `localStorage`, `sessionStorage` and `YT` outside `src/storage/` and `src/youtube/` (`$filename` matches `/src/(storage\|youtube)/`) | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
-| `real-effects-at-the-root.grit` | importing `github-storage` or `youtube-player` outside `src/main.tsx`, `src/app-root.tsx` and the module's own folder | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
-| `no-test-code-in-app.grit` | a static import of a `.fake` or `.test-support` file outside `*.test.*`, `*.fake.*` and `*.test-support.*` files. `main.tsx`'s dynamic `import()` of the fake storage module isn't a static import, so it needs no exception | [A file's role is visible in its name](code-conventions.md#a-files-role-is-visible-in-its-name) |
+| [`no-switch.grit`](../../biome-plugins/no-switch.grit) | every `switch` statement | [New variants break compilation](code-conventions.md#new-variants-break-compilation-everywhere-they-arent-handled) |
+| [`errors-via-results.grit`](../../biome-plugins/errors-via-results.grit) | importing `err` / `errAsync` from `neverthrow` outside `results/` | [Errors are built with helpers](code-conventions.md#errors-are-built-with-helpers) |
+| [`ui-free-layers.grit`](../../biome-plugins/ui-free-layers.grit) | importing or re-exporting `react`, `react-dom` or their subpaths in `src/edits/`, `src/projects/`, `src/storage/` and `src/youtube/`, and `@tanstack/**` in the first three. It would otherwise repeat in four overrides | [Module boundaries are enforced by a tool](code-conventions.md#module-boundaries-are-enforced-by-a-tool) |
+| [`cross-folder-imports-via-src.grit`](../../biome-plugins/cross-folder-imports-via-src.grit) | a relative import starting with `../`, and one into a folder (`./<folder>/`) from a file in `src/`'s root | [One way to resolve imports](code-conventions.md#one-way-to-resolve-imports-src-across-folders--inside-one) |
+| [`effects-in-their-modules.grit`](../../biome-plugins/effects-in-their-modules.grit) | `fetch`, importing `ky`, `localStorage`, `sessionStorage` and `YT` outside `src/storage/` and `src/youtube/`, as bare globals or through `window.`, `globalThis.` or `self.`. An object key or property of the same name elsewhere is allowed | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
+| [`real-effects-at-the-root.grit`](../../biome-plugins/real-effects-at-the-root.grit) | importing or re-exporting `github-storage` or `youtube-player` outside `src/main.tsx`, `src/app-root.tsx` and the module's own folder | [Each kind of external effect goes through one module](code-conventions.md#each-kind-of-external-effect-goes-through-one-module) |
+| [`no-test-code-in-app.grit`](../../biome-plugins/no-test-code-in-app.grit) | a static import or re-export of a `.fake` or `.test-support` file outside `*.test.*`, `*.fake.*` and `*.test-support.*` files. `main.tsx`'s dynamic `import()` of the fake storage module isn't a static import, so it needs no exception | [A file's role is visible in its name](code-conventions.md#a-files-role-is-visible-in-its-name) |
 
-The `no-switch` plugin, for example:
+`errors-via-results` matches each import specifier on its own, so `import { err, errAsync }` reports both, and an alias such as `errAsync as later` is caught too. `effects-in-their-modules` matches only references to the globals, so an object key or a property named `fetch` elsewhere is allowed.
 
-```grit
-language js
+GritQL traps:
 
-JsSwitchStatement() as $switch where {
-  register_diagnostic(span=$switch, message="Don't use `switch`: use ts-pattern `match().exhaustive()`.", severity="error")
-}
-```
+- **A regex group is a variable.** `r".*/src/(storage|youtube)/.*"` fails with "regex pattern matched 1 variables, but expected 0". Write the alternatives as `or { r".*/src/storage/.*", r".*/src/youtube/.*" }`.
+- **A snippet like `` `err` `` is parsed as an expression,** so it doesn't match an import specifier. Match specifiers by node type and test their text with a regex.
+- **Biome shows 20 diagnostics by default.** When checking a plugin by hand, run `biome lint --max-diagnostics=200` so none are hidden.
 
-The `errors-via-results` plugin:
-
-```grit
-language js
-
-`import { $names } from "neverthrow"` where {
-  $filename <: not r".*/results/.*",
-  $names <: contains or {
-    `err`,
-    `errAsync`
-  } as $name,
-  register_diagnostic(span=$name, message="Build errors with the results/ helpers (simpleError, errorWithCause and their Async forms): only results/ imports err / errAsync.", severity="error")
-}
-```
-
-**Intent:** the scaffold writes the five plugins.
+Each plugin was checked by hand against a deliberate violation.
 
 (Convention id: lint.biome.gritql-plugins.)
 
@@ -197,20 +182,20 @@ The folder rules of [Dependency directions](../../ARCHITECTURE.md#dependency-dir
 
 | `includes` | `patterns` (in order: last match wins) | `paths` |
 |---|---|---|
-| `src/results/**` | `**`, `!:PACKAGE:`, `!./**` | |
-| `src/edits/**` | `**`, `!:PACKAGE:`, `!./**`, `!../results/**`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**`, `@tanstack/**` | |
-| `src/projects/**` | as `edits/`, plus `!../edits/**` before the bans | |
-| `src/storage/**` | `**`, `!:PACKAGE:`, `!./**`, `!../projects/**`, `!../edits/**`, `!../results/**`, `!../logger`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**`, `@tanstack/**` | |
-| `src/youtube/**` | `**`, `!:PACKAGE:`, `!./**`, `!../results/**`, `!../logger`, then banned again: `react`, `react/**`, `react-dom`, `react-dom/**` | |
-| `src/ui-kit/**` | `**`, `!:PACKAGE:`, `!./**`, then banned again: `@tanstack/react-query` | |
-| `src/library/**`, `src/studio/**`, `src/player/**`, `src/shell/**` | `**/*.page`, `**/routes/**`, `../router`, `../app-root`, `../main` | `react-router`: `allowImportNames` `Link`, `NavLink`, `useNavigate` |
+| `src/results/**` | `**`, `!:PACKAGE:`, `!./**`, `!#src/results/**` | |
+| `src/edits/**` | `**`, `!:PACKAGE:`, `!./**`, `!#src/edits/**`, `!#src/results/**` | |
+| `src/projects/**` | as `edits/`, plus `!#src/projects/**` | |
+| `src/storage/**` | `**`, `!:PACKAGE:`, `!./**`, `!#src/storage/**`, `!#src/projects/**`, `!#src/edits/**`, `!#src/results/**`, `!#src/logger` | |
+| `src/youtube/**` | `**`, `!:PACKAGE:`, `!./**`, `!#src/youtube/**`, `!#src/results/**`, `!#src/logger` | |
+| `src/ui-kit/**` | `**`, `!:PACKAGE:`, `!./**`, `!#src/ui-kit/**`, then banned again: `@tanstack/react-query` | |
+| `src/library/**`, `src/studio/**`, `src/player/**`, `src/shell/**` | `**/*.page`, `**/routes/**`, `#src/router`, `#src/app-root`, `#src/main`, `react-router/**` | `react-router`: `allowImportNames` `Link`, `NavLink`, `useNavigate` |
 
 Example messages:
 
-- `edits/` importing React: "The Edit rules are pure: no React or TanStack. Put UI code in the mode folder that uses it."
+- `edits/` importing React: "The Edit rules are pure: no React or TanStack. Put UI code in the mode folder that uses it (library/, studio/, player/ or shell/)."
 - A mode importing a `.page` file: "Only route files import a page. Move the shared piece out of the page into its own file."
-- A mode importing `useParams`: "Only route files read the URL. Take the value as a prop from the page."
+- A mode importing `useParams`: "Only route files read the URL or use the router's route-level APIs. Take the value as a prop from the page; to navigate, use Link, NavLink or useNavigate."
 
-The two bans that cross folders are plugins instead (see [Biome plugins](#biome-plugins)): the real effect implementations, and test code in app code.
+The bans that cross folders, or would repeat across overrides, are plugins instead (see [Biome plugins](#biome-plugins)): the real effect implementations, test code in app code, and React and TanStack below the UI.
 
 (Convention ids: frontend.react.thin-route-modules, frontend.design-system.domain-free, adapted to this project's folders.)
