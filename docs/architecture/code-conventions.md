@@ -238,7 +238,7 @@ The app has three external effects, and each one has exactly one module allowed 
 - Everything else calls the owning module.
 - The module speaks the domain. Callers pass a Project id, never a URL, a file path or a storage key. They get back domain values, or error values as described in [Errors](#errors).
 - Each module has a **contract**, a real implementation and a fake one: `storage/storage.ts` (the type and its error kinds), `storage/github-storage.ts` and `storage/storage.fake.ts`; `youtube/youtube.ts`, `youtube/youtube-player.ts` and `youtube/youtube.fake.ts`. Tests use the fake (see [Testing](testing.md)).
-- Only `main.tsx` and `app-root.tsx` import a real implementation. The app root builds each module and provides it through the contexts of `services.tsx`. The UI reaches it with `useStorage()` or `useYouTube()`, and no code builds one at the call site.
+- Only `main.tsx` and `app-root.tsx` import a real implementation. `main.tsx` builds each module, and the app root provides it through the contexts of `services.tsx`. The UI reaches it with `useStorage()` or `useYouTube()`, and no code builds one at the call site.
 
 **Why:** retries, error conversion and the data repo's layout then live in one tested place, and tests swap one module.
 
@@ -305,11 +305,12 @@ The entry point does these steps, in this order:
 2. Configure logging.
 3. Read the device's token.
 4. Build the storage module and the YouTube module.
-5. Render the app.
+5. Build the QueryClient (`createQueryClient()`), then the router (`createRouter(queryClient, storage)`), so loaders reach both.
+6. Render the app, passing them to `AppRoot` as props.
 
 There is no shutdown step.
 
-**Why:** each step depends on the ones before it. For example, logging exists before anything can fail.
+**Why:** each step depends on the ones before it. For example, logging exists before anything can fail. The QueryClient and the router are built outside React because, under `StrictMode`, a `useState` initializer runs twice in dev, and a discarded router stays initialized with a history listener.
 
 **Enforcement:** review only. (Convention id: universal.local-run.boot-and-shutdown, adapted: a single-page app has no shutdown.)
 

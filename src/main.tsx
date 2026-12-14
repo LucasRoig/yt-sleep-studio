@@ -3,9 +3,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { match } from "ts-pattern";
 import { z } from "zod";
-import { AppRoot } from "#src/app-root";
+import { AppRoot, createQueryClient } from "#src/app-root";
 import { configResult } from "#src/config";
 import { configureLogging } from "#src/logger";
+import { createRouter } from "#src/router";
 import "./styles.css";
 
 const rootElement = document.getElementById("root");
@@ -46,9 +47,13 @@ const storage = await match(config.storage)
   })
   .exhaustive();
 
-// 5. Render.
+// 5. The QueryClient and the router, once, outside React: loaders reach both through the router.
+const queryClient = createQueryClient();
+const router = createRouter(queryClient, storage);
+
+// 6. Render.
 createRoot(rootElement).render(
   <StrictMode>
-    <AppRoot storage={storage} />
+    <AppRoot queryClient={queryClient} storage={storage} router={router} />
   </StrictMode>,
 );

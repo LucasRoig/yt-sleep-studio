@@ -49,7 +49,7 @@ index.html
 vite.config.ts        Vite, and Vitest's config
 src/
   main.tsx            entry point: the fixed startup order
-  app-root.tsx        composition root: QueryClient, storage and YouTube modules, router
+  app-root.tsx        composition root: createQueryClient(), and AppRoot, which provides what main.tsx built
   services.tsx        the storage and YouTube contexts, useStorage() and useYouTube()
   router.tsx          the hash route table
   urls.ts             URL builders, such as playUrl(projectId)
@@ -81,7 +81,7 @@ Where code goes:
 ## Dependency directions
 
 ```
-main.tsx → app-root.tsx → router.tsx → routes/ → pages in library/ studio/ player/, shell/
+main.tsx → app-root.tsx, router.tsx → routes/ → pages in library/ studio/ player/, shell/
 library/ studio/ player/ shell/ → ui-kit/ · queries.ts · urls.ts · services.tsx · edits/ · projects/ · results/
 queries.ts · services.tsx → storage/ and youtube/ contracts
 storage/ → projects/ → edits/ → results/

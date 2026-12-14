@@ -1,7 +1,6 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
 import { RouterProvider } from "react-router";
-import { createRouter } from "#src/router";
+import type { createRouter } from "#src/router";
 import { StorageContext } from "#src/services";
 import { Notifications, notifyFailure } from "#src/shell/notifications";
 import type { Storage } from "#src/storage/storage";
@@ -44,10 +43,21 @@ export function createQueryClient() {
   return queryClient;
 }
 
-/** The composition root: the QueryClient, the storage module, the router and the notifications. */
-export function AppRoot({ storage }: { storage: Storage }) {
-  const [queryClient] = useState(createQueryClient);
-  const [router] = useState(createRouter);
+/**
+ * The composition root: provides the QueryClient, the storage module, the router and the
+ * notifications. `main.tsx` builds the QueryClient and the router once and passes them in: built in
+ * a `useState` initializer, `StrictMode` would create the router twice in dev and leave the
+ * discarded one listening to the history.
+ */
+export function AppRoot({
+  queryClient,
+  storage,
+  router,
+}: {
+  queryClient: QueryClient;
+  storage: Storage;
+  router: ReturnType<typeof createRouter>;
+}) {
   return (
     <QueryClientProvider client={queryClient}>
       <StorageContext value={storage}>

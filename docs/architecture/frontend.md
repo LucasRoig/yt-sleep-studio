@@ -28,22 +28,13 @@ No URL-state library: see [Revisit later](../../ARCHITECTURE.md#revisit-later). 
 
 **Implementation:**
 
-- The route table is `src/router.tsx`, written by hand with `createHashRouter` (see [ADR 0004](../adr/0004-react-router-in-data-mode-with-hash-history.md)).
+- The route table is `src/router.tsx`, written by hand with `createHashRouter` (see [ADR 0004](../adr/0004-react-router-in-data-mode-with-hash-history.md)). `createRouter(queryClient, storage)` passes both to each route's loader builder, such as `playProjectLoader(queryClient, storage)`.
 - A route file is `src/routes/<verb>-<noun>.tsx`. It exports the route's `loader` and its element. Only route files use the router's route-level APIs: `useParams`, `Outlet`, `errorElement`, `loader`.
 - A screen's top component is a **page**: `<mode>/<verb>-<noun>.page.tsx`, exporting `<Verb><Noun>Page` (see [Code conventions](code-conventions.md#a-files-role-is-visible-in-its-name)).
 - `library/`, `studio/`, `player/` and `shell/` import only `Link`, `NavLink` and `useNavigate` from `react-router`, and never a route file or a `.page` file.
 - URLs are built by the functions of `src/urls.ts`, such as `playUrl(projectId)`. A component never writes a URL as a string literal. Data mode has no typed `href`, so these functions stand in for it.
 
-Example: the route for `#/play/<project-id>` reads `projectId`, warms the Project's query in its loader, and renders `<PlayProjectPage projectId={projectId} />`. The Player screen never reads the URL itself.
-
-```tsx
-export async function playProjectLoader({ params }: LoaderFunctionArgs) { … }
-
-export function PlayProjectRoute() {
-  const { projectId } = useParams();
-  return <PlayProjectPage projectId={projectId ?? ""} />;
-}
-```
+Example: [`routes/play-project.tsx`](../../src/routes/play-project.tsx), the route for `#/play/<project-id>`, reads `projectId`, warms the Project's query in its loader, and renders `<PlayProjectPage projectId={projectId} />`. The Player screen never reads the URL itself.
 
 **Why:** a screen that receives plain props can be tested and reused without a router, and a later router change stays confined to route files and links.
 
@@ -89,7 +80,7 @@ export function PlayProjectRoute() {
 
 **Implementation:**
 
-- One `QueryClient`, built by the app root, with `staleTime: Infinity`, `retry: false`, `refetchOnWindowFocus: false`, and no mutation retries.
+- One `QueryClient`, built by `createQueryClient()` in `app-root.tsx` and called once by `main.tsx`, with `staleTime: Infinity`, `retry: false`, `refetchOnWindowFocus: false`, and no mutation retries.
 - Its `MutationCache` `onSuccess` calls `queryClient.invalidateQueries()` with no key.
 - A control is disabled while its mutation is pending.
 - Bypassing the HTTP cache is the storage module's job (see [Storage](storage.md#calling-githubs-api)).
