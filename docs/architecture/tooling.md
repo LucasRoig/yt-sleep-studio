@@ -38,7 +38,7 @@ What each UI library is for, and the rules around it, are in [Frontend](frontend
 
 ## Commands
 
-The four commands of [Done](../../ARCHITECTURE.md#done) are root scripts in `package.json`:
+The five commands of [Done](../../ARCHITECTURE.md#done) are root scripts in `package.json`:
 
 | Command | Runs | What it does |
 |---|---|---|
@@ -46,12 +46,26 @@ The four commands of [Done](../../ARCHITECTURE.md#done) are root scripts in `pac
 | `pnpm lint` | `biome check --error-on-warnings && pnpm lint:docs` | lint and format check (warnings fail), then the Markdown link check |
 | `pnpm typecheck` | `tsc --noEmit` | type checks the whole codebase |
 | `pnpm test` | `vitest run` | runs every test once, in both Vitest projects |
+| `pnpm build` | `vite build` | builds the static app into `dist/`, as GitHub Pages serves it |
 
 `pnpm lint:docs` is the Markdown link check on its own (see [Markdown link check](#markdown-link-check)).
 
 (Convention id: typescript.tooling.done-commands, adapted: one package, so no Turbo.)
 
-The app's own scripts sit beside them: `pnpm dev` (`vite`, on the fake storage module, see [Configuration](code-conventions.md#configuration-is-parsed-once-in-one-module)), `pnpm build` (`vite build`, static files only) and `pnpm preview` (`vite preview`).
+The app's own scripts sit beside them: `pnpm dev` (`vite`, on the fake storage module, see [Configuration](code-conventions.md#configuration-is-parsed-once-in-one-module)) and `pnpm preview` (`vite preview`, serves the built `dist/`).
+
+## CI and deploy
+
+One GitHub Actions workflow, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), checks `main` and publishes the app to GitHub Pages at <https://lucasroig.github.io/yt-sleep-studio/>.
+
+- **Triggers:** a push to `main`, and `workflow_dispatch` to rerun by hand. Pull requests get no run, so the done commands run locally are the only check before `main`.
+- **`checks` job:** `pnpm install --frozen-lockfile`, then `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`, then it uploads `dist/` as the Pages artifact. CI never runs `pnpm fix` and never writes to the repo.
+- **`deploy` job:** needs `checks`, and publishes the artifact with `actions/deploy-pages` into the `github-pages` environment. Only this job gets `pages: write` and `id-token: write`; the workflow has `contents: read`.
+- **Toolchain:** `jdx/mise-action` installs Node and pnpm from `mise.toml`, so their versions live in one place. The pnpm store is cached, keyed on `pnpm-lock.yaml`.
+- **Production build:** the configuration defaults (`VITE_STORAGE=github`, `VITE_LOG_LEVEL=info`), so the workflow sets no env vars. Hash routing needs no `404.html` fallback.
+- **Concurrency:** one `pages` group, with `cancel-in-progress: false`, so a deploy in progress is never cut off.
+- **Actions are pinned to major tags** (`@vN`). No Dependabot for now.
+- Pages must have **Settings → Pages → Source: GitHub Actions** set in the repo.
 
 ## Vite and Vitest
 
