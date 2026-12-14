@@ -62,10 +62,10 @@ describe("createQueryClient", () => {
 
     await act(async () => {
       await queryClient
-        .fetchQuery({ queryKey: ["first"], queryFn: throwResultError("OFFLINE") })
+        .query({ queryKey: ["first"], queryFn: throwResultError("OFFLINE") })
         .catch(() => undefined);
       await queryClient
-        .fetchQuery({
+        .query({
           queryKey: ["library"],
           queryFn: throwResultError("NETWORK_ERROR"),
           staleTime: 0,
