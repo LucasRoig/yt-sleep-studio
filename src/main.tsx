@@ -1,9 +1,11 @@
 import { getLogger } from "@logtape/logtape";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { match } from "ts-pattern";
 import { z } from "zod";
-import { configResult } from "./config";
-import { configureLogging } from "./logger";
+import { AppRoot } from "#src/app-root";
+import { configResult } from "#src/config";
+import { configureLogging } from "#src/logger";
 import "./styles.css";
 
 const rootElement = document.getElementById("root");
@@ -25,11 +27,28 @@ getLogger(["app", "startup"]).info("Starting with storage {storage}.", {
   storage: config.storage,
 });
 
-// 3. Render.
+// 3. The device's token: read once "connect this device" exists.
+
+// 4. The storage module. There is no YouTube module yet.
+const storage = await match(config.storage)
+  .with("fake", async () => {
+    // Vite inlines this variable at build time, so in a build without the fake the import below is
+    // dead code and the fake isn't emitted at all. The parsed config has already validated it.
+    if (import.meta.env.VITE_STORAGE !== "fake") {
+      throw new Error("The parsed config and VITE_STORAGE disagree.");
+    }
+    return (await import("#src/storage/storage.fake")).createFakeStorage();
+  })
+  .with("github", () => {
+    const message = "The GitHub storage module isn't built yet: run with VITE_STORAGE=fake.";
+    rootElement.textContent = message;
+    throw new Error(message);
+  })
+  .exhaustive();
+
+// 5. Render.
 createRoot(rootElement).render(
   <StrictMode>
-    <main className="flex min-h-svh items-center justify-center bg-background text-foreground">
-      <h1 className="font-semibold text-2xl">YT Sleep Studio</h1>
-    </main>
+    <AppRoot storage={storage} />
   </StrictMode>,
 );
